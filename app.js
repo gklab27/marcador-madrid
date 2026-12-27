@@ -57,10 +57,13 @@
   }
   const oficial = (s, c, g) => `https://www.rffm.es/competicion/${s}?temporada=${IX.sid}&tipojuego=${c.m}&competicion=${c.id}&grupo=${g}`, ficha = i => 'https://www.rffm.es/fichaequipo/' + i;
   const minutos = h => +h.slice(0, 2) * 60 + +h.slice(3), posible = m => { const a = ahora(), t = m.h ? a.m - minutos(m.h) : -1; return m.gl == null && m.d === a.d && t >= 0 && t < 150; };
+  const clave = id => { const p = VIVO.get(id); return p ? [p.gl, p.gv, p.juego].join() : ''; }, vivo = m => posible(m) ? ` data-vivo="${m.g}|${m.nj}"` : '';
   async function marcadores() {      // Pide solo las jornadas que se están viendo y tienen algún partido a esta hora
-    if (!SRV || document.hidden) return; const js = new Map(); $$('.m[data-vivo]').forEach(e => { if (e.offsetParent) js.set(e.dataset.vivo, 1); });
-    await Promise.all([...js.keys()].slice(0, 12).map(async k => { const [g, j] = k.split('|'); try { (await rffm({ ver: 'jornada', grupo: g, jornada: j }, 45)).partidos.forEach(p => VIVO.set(p.id, p)); } catch { } }));
+    if (!SRV || document.hidden) return; const js = new Set(); $$('.m:not([data-vivo]), .pt1:not([data-vivo])').forEach(e => { const M = VISTOS.get(e.dataset.id); if (M && posible(M)) e.dataset.vivo = `${M.g}|${M.nj}`; });
+    $$('[data-vivo]').forEach(e => { if (e.offsetParent) js.add(e.dataset.vivo); }); if (!js.size) return;
+    await Promise.all([...js].slice(0, 12).map(async k => { const [g, j] = k.split('|'); try { (await rffm({ ver: 'jornada', grupo: g, jornada: j }, 45)).partidos.forEach(p => VIVO.set(p.id, p)); } catch { } }));
     $$('.m[data-vivo]').forEach(e => { const p = VIVO.get(e.dataset.id), M = VISTOS.get(e.dataset.id); if (p && M && (p.gl != null || p.juego)) { const t = document.createElement('template'); t.innerHTML = fila(M, { fecha: e.dataset.f, yo: e.dataset.yo }); e.replaceWith(t.content); } });
+    const f = $('.pt1[data-vivo]'); if (f && clave(f.dataset.id) !== f.dataset.s) ruta(0);      // La ficha del partido, solo si ha cambiado algo
   }
   setInterval(marcadores, 60000); document.addEventListener('visibilitychange', marcadores);
   let visto = Date.now(); document.addEventListener('visibilitychange', async () => {      // Al volver a la app tras un rato, mira si hay datos nuevos
@@ -93,7 +96,7 @@
   function fila(m, o = {}) {
     VISTOS.set(m.id, m); const s = estado(m), pierde = (a, b) => s.fin && a < b ? ' x' : '', t = o.fecha && m.gl != null ? m.h : s.t || (o.fecha && m.h ? m.h : m.h ? '' : 'Sin hora');
     const eq = (k, i, a, b) => `<span class="eq ${k}${pierde(a, b)}">${escudo(i)}${nom(i)}</span>`, g = (k, a, b) => `<b class="g ${k}${pierde(a, b)}">${a ?? ''}</b>`, r = o.yo && s.fin ? signo(s.gl, s.gv, m.l === o.yo) : null;
-    return `<a class="m${r ? ' cr' : ''}${s.juego ? ' vivo' : ''}" href="#partido/${m.g}/${m.id}" data-id="${m.id}"${o.fecha ? ' data-f="1"' : ''}${o.yo ? ` data-yo="${o.yo}"` : ''}${posible(m) ? ` data-vivo="${m.g}|${m.nj}"` : ''}><span class="h">${o.fecha ? `<b>${m.d ? corta(m.d) : 'Sin fecha'}</b>` : m.h ? `<b>${m.h}</b>` : ''}${t ? `<span>${t}</span>` : ''}</span>${eq('l', m.l, s.gl, s.gv)}${g('a', s.gl, s.gv)}${g('b', s.gv, s.gl)}${eq('v', m.v, s.gv, s.gl)}${r ? `<i class="r ${r[0]}" title="${r[2]}">${r[1]}</i>` : ''}</a>`;
+    return `<a class="m${r ? ' cr' : ''}${s.juego ? ' vivo' : ''}" href="#partido/${m.g}/${m.id}" data-id="${m.id}"${o.fecha ? ' data-f="1"' : ''}${o.yo ? ` data-yo="${o.yo}"` : ''}${vivo(m)}><span class="h">${o.fecha ? `<b>${m.d ? corta(m.d) : 'Sin fecha'}</b>` : m.h ? `<b>${m.h}</b>` : ''}${t ? `<span>${t}</span>` : ''}</span>${eq('l', m.l, s.gl, s.gv)}${g('a', s.gl, s.gv)}${g('b', s.gv, s.gl)}${eq('v', m.v, s.gv, s.gl)}${r ? `<i class="r ${r[0]}" title="${r[2]}">${r[1]}</i>` : ''}</a>`;
   }
 
   // ───────── Marco: navegación, lateral, fuente y pie
@@ -211,11 +214,11 @@
 
   // ───────── Partido
   async function vPartido(g, id) {
-    if (!GR[g]) return nada(); const D = await grupo(g), m = D.ps.find(x => x.id === id); if (!m) return nada(); const s = estado(m), c = GR[g].liga;
+    if (!GR[g]) return nada(); const D = await grupo(g), m = D.ps.find(x => x.id === id); if (!m) return nada(); VISTOS.set(id, m); const s = estado(m), c = GR[g].liga;
     const lado = i => { const p = D.t.findIndex(r => r[0] === i); return `<a class="lado" href="#equipo/${i}/resultados/${g}">${escudo(i, 72)}<b>${esc(corta1(i))}</b>${p >= 0 ? `<small>${p + 1}.º · ${pl(D.t[p][7], 'punto', 'puntos')}</small>` : ''}</a>`; };
     const ult = i => { const a = D.ps.filter(x => x.id !== id && x.gl != null && (x.l === i || x.v === i) && x.d <= m.d).sort(orden).slice(-5).reverse(); return a.length ? `<section class="bl"><h3>Últimos de ${esc(corta1(i))}</h3><div class="ps">${a.map(x => fila(x, { fecha: 1, yo: i })).join('')}</div></section>` : ''; }, entre = D.ps.filter(x => x.id !== id && [x.l, x.v].includes(m.l) && [x.l, x.v].includes(m.v));
     const fa = [m.l, m.v].map(i => D.t.find(r => r[0] === i)), cmp = fa[0]?.[1] && fa[1]?.[1] ? [['Puntos', 7], ['Ganados', 2], ['Goles a favor', 5], ['Goles en contra', 6]] : [], conCampo = m.w && !m.w.includes('Campo por confirmar');
-    pinta(`<section class="pt1${s.juego ? ' vivo' : ''}"><h1 class="oc">${esc(nombre(m.l))} - ${esc(nombre(m.v))}</h1><p class="mig"><a href="#liga/${c.id}/${g}">${logo(c.k, 24)}${esc(titGrupo(g))}</a><span>${esc(jor(m.j))}</span></p>${lado(m.l)}<div class="mar"><b>${s.gl != null ? `<i>${s.gl}</i><em>-</em><i>${s.gv}</i>` : esc(m.h || 'vs')}</b><span${s.juego ? ' class="vv"' : ''}>${s.fin ? 'Finalizado' : s.t || (m.d ? may(fecha(m.d, { weekday: 'short', day: 'numeric', month: 'short' })) : '')}</span></div>${lado(m.v)}</section>
+    pinta(`<section class="pt1${s.juego ? ' vivo' : ''}" data-id="${id}" data-s="${clave(id)}"${vivo(m)}><h1 class="oc">${esc(nombre(m.l))} - ${esc(nombre(m.v))}</h1><p class="mig"><a href="#liga/${c.id}/${g}">${logo(c.k, 24)}${esc(titGrupo(g))}</a><span>${esc(jor(m.j))}</span></p>${lado(m.l)}<div class="mar"><b>${s.gl != null ? `<i>${s.gl}</i><em>-</em><i>${s.gv}</i>` : esc(m.h || 'vs')}</b><span${s.juego ? ' class="vv"' : ''}>${s.fin ? 'Finalizado' : s.t || (m.d ? may(fecha(m.d, { weekday: 'short', day: 'numeric', month: 'short' })) : '')}</span></div>${lado(m.v)}</section>
       <section class="bl"><dl class="dat"><div><dt>Fecha</dt><dd>${m.d ? larga(m.d) : 'Por fijar'}${m.h ? `, ${m.h}` : ''}</dd></div>${m.w ? `<div><dt>Campo</dt><dd>${esc(m.w)}${conCampo ? fuera('Cómo llegar', `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.w.replace(/ \d.*$| F7$/, '') + ', Madrid')}`, 'ap') : ''}</dd></div>` : ''}${s.fin ? `<div><dt>Acta</dt><dd>${fuera('Ver en rffm.es', 'https://www.rffm.es/acta-partido/' + id)}</dd></div>` : ''}</dl></section>
       ${cmp.length ? `<section class="bl"><h3>Comparativa en la liga</h3><div class="cmp"><p><span>${esc(corta1(m.l))}</span><span>${esc(corta1(m.v))}</span></p>${cmp.map(([n, k]) => { const [a, b] = [fa[0][k], fa[1][k]], x = Math.max(a, b) || 1; return `<div><b>${a}</b><i style="--p:${a / x * 100}%"></i><span>${n}</span><i style="--p:${b / x * 100}%"></i><b>${b}</b></div>`; }).join('')}</div></section>` : ''}
       ${entre.length ? `<section class="bl"><h3>El otro partido entre los dos</h3><div class="ps">${entre.map(x => fila(x, { fecha: 1 })).join('')}</div></section>` : ''}<div class="dos">${ult(m.l)}${ult(m.v)}</div>${fuente(oficial('resultados-y-jornadas', c, g))}${pie()}`, `${corta1(m.l)} - ${corta1(m.v)}`);
