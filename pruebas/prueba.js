@@ -24,6 +24,11 @@ const srv = http.createServer((q, r) => {
     ok('datos: las semanas suman los mismos partidos que las ligas', sem === tot && dias === tot, `${sem} ${tot} ${dias}`);
     ok('datos: sin nombres de personas ni teléfonos', !/jugador|telefono|correspondencia|delegado/i.test(fs.readFileSync(D + 'indice.json', 'utf8') + fs.readFileSync(D + 'equipos.json', 'utf8').slice(0, 2e5)));
   };
+  const marca = async () => {
+    const p = await abre(390, 844), m = JSON.parse(fs.readFileSync(ROOT + '/madrid/manifest.webmanifest')), png = f => { const b = fs.readFileSync(ROOT + '/madrid/' + f); return b.readUInt32BE(16) + 'x' + b.readUInt32BE(20); }, og = await p.getAttribute('meta[property="og:image"]', 'content');
+    ok('marca: iconos del tamaño que dicen', m.icons.every(i => png(i.src) === i.sizes) && png('img/icono-180.png') === '180x180'); ok('marca: imagen social de 1200x630 y dirección entera', /^https:.*\/madrid\/img\/social\.png$/.test(og) && png('img/social.png') === '1200x630' && fs.statSync(ROOT + '/madrid/img/social.png').size < 3e5);
+    const b = await p.locator('.marca svg').boundingBox(); ok('marca: el logo está en la cabecera', b.width >= 30 && b.height >= 30); await p.context().close();
+  };
   const escudos = async () => {
     const p = await abre(1280, 900, '#ligas'), r = await p.locator('.cats .bl').evaluateAll(a => a.map(b => [b.querySelector('h2').innerText.trim(), [...b.querySelectorAll('img')].map(i => i.getAttribute('src').replace(/img\/|(-96)?\.webp/g, ''))])), esp = n => ({ 'Tercera Federación': 'tercera-m', 'Tercera Federación Femenina': 'tercera-f' }[n] || 'rffm');
     ok('escudos: RFFM en todas menos las dos Terceras', r.length === IX.categorias.length && r.every(([n, i]) => i.every(x => x === esp(n))), JSON.stringify(r).slice(0, 400)); ok('ligas: están todas', await p.locator('.cats .ls li').count() === IX.ligas.length);
@@ -60,6 +65,6 @@ const srv = http.createServer((q, r) => {
     for (const v of ['partidos/' + ULT[1], 'ligas', `liga/${TER.id}/${G}/clasificacion`, `liga/${gr.id}`, `liga/${gr.id}/${gr.g[1].id}/clasificacion`, `liga/${TER.id}/${G}/equipos`, `equipo/${EQU}`, `equipo/${EQU}/plantilla`, `partido/${G}/${ULT[2][1][7]}`, 'favoritos', 'nada']) { await va(p, '#' + v, v === 'nada' ? '.caja' : 'footer'); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 0) mal.push(v + ' +' + o); if (shots) await p.screenshot({ path: `${shots}/${w}-${colorScheme}-${v.replace(/\W/g, '_')}.png` }); }
     ok(`${w}px ${colorScheme}: nada se sale`, !mal.length, mal.join()); ok(`${w}px ${colorScheme}: sin errores`, !p.errs.length, p.errs.join()); await p.context().close();
   };
-  await Promise.all([datos(), escudos(), liga(), dias(), directo(), equipo(), ancho(390, 844, 'light'), ancho(1280, 900, 'dark')].map(x => x.catch(e => ok('se ha parado', false, e.message.slice(0, 500)))));
+  await Promise.all([datos(), marca(), escudos(), liga(), dias(), directo(), equipo(), ancho(390, 844, 'light'), ancho(1280, 900, 'dark')].map(x => x.catch(e => ok('se ha parado', false, e.message.slice(0, 500)))));
   await br.close(); srv.close(); console.log(fallos ? `fallos: ${fallos}` : 'fallos: ninguno'); process.exit(fallos ? 1 : 0);
 })();

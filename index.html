@@ -7,11 +7,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#a81c1c">
 <meta name="robots" content="noindex">
+<!-- Tarjeta al compartir el enlace en WhatsApp, X, Instagram… Las direcciones tienen que ir enteras -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Marcador Madrid">
+<meta property="og:title" content="Marcador Madrid">
+<meta property="og:description" content="Resultados, clasificaciones y equipos de todas las ligas del fútbol madrileño.">
+<meta property="og:url" content="https://gklab27.github.io/app-de-entrenamiento-para-porteros/madrid/">
+<meta property="og:image" content="https://gklab27.github.io/app-de-entrenamiento-para-porteros/madrid/img/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo de Marcador Madrid: una M blanca partida como un marcador de paletas, con una estrella encima">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:card" content="summary_large_image">
 <!-- Dirección de la conexión directa con la RFFM (servidor.mjs). Vacío: la misma dirección de la app. En GitHub Pages hay que ponerla entera: https://…/api/rffm -->
 <meta name="servidor" content="">
 <meta name="apple-mobile-web-app-title" content="Marcador">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="img/icono-192.png">
+<link rel="icon" href="img/icono-192.png" sizes="192x192">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icono-180.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..110,400..800&display=swap">
@@ -20,13 +33,13 @@
 <body>
 <a class="salta" href="#main">Ir al contenido</a>
 <header class="top"><div class="in">
-  <a class="marca" href="#partidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500l3.100 7 7.600.700-5.700 5.100 1.700 7.500L12 17.900l-6.700 3.900L7 14.300 1.300 9.200l7.600-.700z"/></svg><b>Marcador <span>Madrid</span></b></a>
+  <a class="marca" href="#partidos"><svg viewBox="6 6 88 88" aria-hidden="true"><path id="mk1" d="M50 9.4L53.88 19.06L64.27 19.76L56.28 26.44L58.82 36.54L50 31L41.18 36.54L43.72 26.44L35.73 19.76L46.12 19.06ZM90 24L73 24L50 54L27 24L10 24L10 59.01L90 59.01Z"/><path id="mk2" d="M10 62.61L29 62.61L29 90L10 90ZM29 62.61L71 62.61L50 90ZM71 62.61L90 62.61L90 90L71 90Z"/></svg><b>Marcador <span>Madrid</span></b></a>
   <nav id="nav" aria-label="Secciones"></nav>
   <button type="button" class="bus" data-a="buscar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/></svg><span>Buscar equipo o liga</span></button>
 </div></header>
 <div class="cuerpo">
   <aside id="lado" aria-label="Categorías y ligas"></aside>
-  <main id="main" tabindex="-1"><p class="aviso">Cargando las ligas…</p></main>
+  <main id="main" tabindex="-1"><div class="carga"><svg viewBox="6 6 88 88" aria-hidden="true"><use href="#mk1"/><use href="#mk2" class="pal"/></svg><p>Cargando las ligas…</p></div></main>
 </div>
 <dialog id="dlg" aria-label="Buscar equipo o liga"></dialog>
 <script src="app.js"></script>

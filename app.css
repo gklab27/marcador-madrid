@@ -20,12 +20,15 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 /* Cabecera */
 .top{position:sticky;top:0;z-index:10;background:var(--marca);color:#fff;padding-top:var(--st)}
 .in{max-width:1220px;margin:0 auto;padding:0 var(--g);min-height:58px;display:flex;align-items:center;gap:26px}
-.marca{display:flex;align-items:center;gap:9px;font-size:19px;letter-spacing:-.01em}.marca b{font-weight:800}.marca span{font-weight:500}.marca svg{width:26px;height:26px;fill:#fff}
+.marca{display:flex;align-items:center;gap:9px;font-size:19px;letter-spacing:-.01em}.marca b{font-weight:800}.marca span{font-weight:500}.marca svg{width:34px;height:34px;fill:#fff}
 .top :focus-visible{outline-color:#fff}
 #nav{display:flex;gap:4px;align-self:stretch}
 #nav a{display:flex;align-items:center;gap:8px;padding:0 13px;font-weight:600;color:#ffe3df}#nav a:hover{color:#fff}
 #nav a[aria-current]{color:#fff;box-shadow:inset 0 -3px #fff}#nav button,#nav svg{display:none}
 .bus{margin-left:auto;display:flex;align-items:center;gap:9px;min-height:40px;padding:0 16px 0 12px;border:0;border-radius:99px;background:var(--marca2);color:#fff;font-weight:500}.bus svg{width:19px;height:19px}
+
+.carga{display:grid;justify-items:center;gap:14px;padding:16vh 0;color:var(--mut)}.carga svg{width:92px;height:92px;fill:var(--ac)}
+@media (prefers-reduced-motion:no-preference){.pal{transform-origin:50px 60.800px;animation:pal .5s .1s cubic-bezier(.3,1.300,.6,1) both}@keyframes pal{from{transform:scaleY(0)}}}
 
 /* Cuerpo y lateral */
 .cuerpo{max-width:1220px;margin:0 auto;padding:18px var(--g) 40px;display:grid;grid-template-columns:276px minmax(0,1fr);gap:22px;align-items:start}
