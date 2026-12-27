@@ -72,7 +72,7 @@
   });
 
   // ───────── Escudos e iconos
-  const ICO = { estrella: '<path d="M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1.100 5.800L12 16.800l-5.300 2.800 1.100-5.800L3.500 9.700l5.900-.800z"/>', partidos: '<rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 2.800V7M16 2.800V7"/>', ligas: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.500H3.500C3.500 9 5 10.500 7.300 10.800M17 5.500h3.500c0 3.500-1.500 5-3.800 5.300M12 14v4M8 20.500h8"/>', izq: '<path d="M15 5l-7 7 7 7"/>', der: '<path d="M9 5l7 7-7 7"/>', fuera: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', lupa: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>' };
+  const ICO = { estrella: '<path d="M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1.100 5.800L12 16.800l-5.300 2.800 1.100-5.800L3.500 9.700l5.900-.800z"/>', partidos: '<rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 2.800V7M16 2.800V7"/>', ligas: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.500H3.500C3.500 9 5 10.500 7.300 10.800M17 5.500h3.500c0 3.500-1.500 5-3.800 5.300M12 14v4M8 20.500h8"/>', izq: '<path d="M15 5l-7 7 7 7"/>', der: '<path d="M9 5l7 7-7 7"/>', fuera: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', gol: '<circle cx="12" cy="12" r="9.200"/><path class="pz" d="M12 7.200l4.600 3.300-1.800 5.400H9.200L7.400 10.500zM8.800 3.700l3.200 1.800 3.200-1.800-3.200-.700zM20.900 10l-2 2.600 1.300 3.300.8-2.800zM3.100 10l2 2.600-1.300 3.300-.8-2.800zM17.200 19.300l-3.500.2-1 1.800 3-.8zM6.800 19.300l3.500.2 1 1.800-3-.8z"/>', cambio: '<path class="en" d="M8 20V5M4 9l4-4 4 4"/><path class="sa" d="M16 4v15M12 15l4 4 4-4"/>', entra: '<path d="M12 20V5M6 11l6-6 6 6"/>', sale: '<path d="M12 4v15M6 13l6 6 6-6"/>', si: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', no: '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>', lupa: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>' };
   const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`, fuera = (t, u, c = '') => `<a${c ? ` class="${c}"` : ''} href="${esc(u)}" target="_blank" rel="noopener">${t}${ico('fuera')}</a>`;
   const LOGO = { 'tercera-m': 'tercera-m', 'tercera-f': 'tercera-f' }, logo = (k, s) => `<img class="lg" src="img/${LOGO[k] || 'rffm'}${s > 44 ? '' : '-96'}.webp" alt="" width="${s}" height="${s}">`;
   const lamina = (f, j, n) => `background-image:url(../escudos/${f});background-size:${n * 100}% ${n * 100}%;background-position:${j % n * 100 / (n - 1)}% ${Math.floor(j / n) * 100 / (n - 1)}%`;
@@ -122,10 +122,11 @@
   const seg = (a, act, l, t) => `<div class="seg" role="group" aria-label="${t}">${l.map(([k, n]) => `<button type="button" data-a="${a}" data-id="${k}" aria-pressed="${act === k}">${n}</button>`).join('')}</div>`;
   const desp = (a, t, l, v, o = '') => { const s = l.find(x => x[0] === v); return `<label class="ch${v && !o ? ' on' : ''}"><span>${esc(v ? s[1] : t)}</span><select data-a="${a}" aria-label="${t}"${o}>${l.map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`; };
   // h contenido, t título, acc botón de la cabecera en el móvil, color del escenario
+  let IRA = null, PUESTO = 0, ACTA = {};      // IRA: a qué altura se abre la página. Se coloca al pintarla, sin esperar a lo que se pide a rffm.es
   function pinta(h, t, acc = '', color = '') {
     main.innerHTML = h; $('#acc').innerHTML = acc; const r = document.documentElement, p = $('.pes [aria-current]'), d = $('.dias [aria-current]'); color ? r.style.setProperty('--cab', color) : r.style.removeProperty('--cab');
     $('meta[name=theme-color]').content = matchMedia('(max-width:959px)').matches && color || '#0d1115'; for (const x of [p, d]) if (x) x.parentNode.scrollLeft = x.offsetLeft - x.parentNode.offsetLeft - (x.parentNode.clientWidth - x.offsetWidth) / 2;
-    document.title = t ? `${t} · Marcador Madrid` : 'Marcador Madrid'; marcadores();
+    document.title = t ? `${t} · Marcador Madrid` : 'Marcador Madrid'; if (IRA != null) { scrollTo(0, IRA); IRA = null; PUESTO = scrollY; } marcadores();
   }
   const KOLOR = { 'tercera-m': '#17411f', 'tercera-f': '#662508' }, colorLiga = k => KOLOR[k] || '#57151f', titular = (h, p) => `<header class="esc hd"><h1>${h}</h1><p>${p}</p></header>`;
   const fuente = (u, t = 'Comprobar en rffm.es') => `<p class="nota">Fuente: RFFM, ${cuando()}. ${fuera(t, u)}</p>`;
@@ -244,10 +245,33 @@
     if (!GR[g]) return nada(); const R = RUTA, D = await grupo(g), m = D.ps.find(x => x.id === id); if (R !== RUTA) return; if (!m) return nada(); const s = estado(m), c = GR[g].liga;
     const ult = i => { const a = D.ps.filter(x => x.id !== id && x.gl != null && (x.l === i || x.v === i) && x.d <= m.d).sort(orden).slice(-5).reverse(); return a.length ? `<section class="bl"><h3>Últimos de ${esc(corta1(i))}</h3><div class="ps">${a.map(x => fila(x, { fecha: 1, yo: i })).join('')}</div></section>` : ''; }, entre = D.ps.filter(x => x.id !== id && [x.l, x.v].includes(m.l) && [x.l, x.v].includes(m.v));
     const fa = [m.l, m.v].map(i => D.t.find(r => r[0] === i)), cmp = fa[0]?.[1] && fa[1]?.[1] ? [['Puntos', 7], ['Ganados', 2], ['Goles a favor', 5], ['Goles en contra', 6]] : [], conCampo = m.w && !m.w.includes('Campo por confirmar');
+    const acta = s.fin || s.juego || s.paso;
     pinta(`${escena(m, D)}
-      <section class="bl"><dl class="dat"><div><dt>Fecha</dt><dd>${m.d ? larga(m.d) : 'Por fijar'}${m.h ? `, ${m.h}` : ''}</dd></div>${m.w ? `<div><dt>Campo</dt><dd>${esc(m.w)}${conCampo ? fuera('Cómo llegar', `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.w.replace(/ \d.*$| F7$/, '') + ', Madrid')}`, 'ap') : ''}</dd></div>` : ''}${s.fin ? `<div><dt>Acta</dt><dd>${fuera('Ver en rffm.es', 'https://www.rffm.es/acta-partido/' + id)}</dd></div>` : ''}</dl></section>
+      <section class="bl"><dl class="dat"><div><dt>Fecha</dt><dd>${m.d ? larga(m.d) : 'Por fijar'}${m.h ? `, ${m.h}` : ''}</dd></div>${m.w ? `<div><dt>Campo</dt><dd>${esc(m.w)}${conCampo ? fuera('Cómo llegar', `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.w.replace(/ \d.*$| F7$/, '') + ', Madrid')}`, 'ap') : ''}</dd></div>` : ''}</dl></section>
+      ${!acta ? '' : ACTA.id === id ? `<div id="vivo">${ACTA.h}</div>` : espera(8)}
       ${cmp.length ? `<section class="bl"><h3>Comparativa en la liga</h3><div class="cmp"><p><span>${esc(corta1(m.l))}</span><span>${esc(corta1(m.v))}</span></p>${cmp.map(([n, k]) => { const [a, b] = [fa[0][k], fa[1][k]], x = Math.max(a, b) || 1; return `<div><b>${a}</b><i style="--p:${a / x * 100}%"></i><span>${n}</span><i style="--p:${b / x * 100}%"></i><b>${b}</b></div>`; }).join('')}</div></section>` : ''}
       ${entre.length ? `<section class="bl"><h3>El otro partido entre los dos</h3><div class="ps">${entre.map(x => fila(x, { fecha: 1 })).join('')}</div></section>` : ''}<div class="dos">${ult(m.l)}${ult(m.v)}</div>${fuente(oficial('resultados-y-jornadas', c, g))}${pie()}`, `${corta1(m.l)} - ${corta1(m.v)}`);
+    if (acta) {
+      const v = $('#vivo'), u = 'https://www.rffm.es/acta-partido/' + id; let r; try { r = verActa(await rffm({ ver: 'acta', acta: id }, s.fin ? 240 : 60), m, u); ACTA = { id, h: r }; } catch (x) { r = error(x, u, ['Acta', 'el acta oficial del partido', 'Ver el acta oficial']); }
+      if (v.isConnected && v.innerHTML !== r) v.innerHTML = r;
+    }
+  }
+  // El acta: qué pasó y en qué minuto, alineaciones, tanda de penaltis y árbitros. El equipo de casa, a la izquierda; el de fuera, a la derecha
+  const HECHO = { g: ['Gol', ''], p: ['Gol', 'De penalti'], pp: ['Gol', 'En propia puerta'], a: ['Tarjeta amarilla', ''], aa: ['Tarjeta roja', 'Segunda amarilla'], r: ['Tarjeta roja', 'Roja directa'], c: ['Cambio', ''] }, esGol = h => h.t === 'g' || h.t === 'p' || h.t === 'pp', lados = f => `<div class="ali">${[0, 1].map(l => `<ul${l ? ' class="v"' : ''}>${f(l)}</ul>`).join('')}</div>`;
+  const signoDe = (t, c = '') => `${t === 'a' || t === 'r' || t === 'aa' ? `<i class="tj ${t}"></i>` : ico(t === 'c' ? 'cambio' : 'gol').replace('"i"', `"i${t === 'pp' ? ' pp' : ''}${c}"`)}<span class="oc">${HECHO[t][0]}</span>`, min = h => h.m == null ? '' : `${h.m}’`;
+  function verActa(A, m, u) {
+    const [L, V] = A.equipos, comprobar = `<p class="nota">Leído ahora del acta oficial${A.cerrada ? '' : ', que el árbitro todavía no ha cerrado'}. ${fuera('Comprobar en rffm.es', u)}</p>`;
+    if (!A.hechos.length && !L.jugadores.length && !V.jugadores.length) return aviso('Acta sin publicar', 'La RFFM todavía no ha publicado el acta de este partido.', fuera('Comprobar en rffm.es', u, 'btn'));
+    const van = [0, 0], goles = A.hechos.filter(esGol), cuadra = A.gl == null || [0, 1].every(l => goles.filter(h => h.l === l).length === [A.gl, A.gv][l]), DE_ = new Map(); A.hechos.forEach(h => { for (const [id, x] of [[h.id, h], ...(h.s ? [[h.s.id, { ...h, t: 'sale' }]] : [])]) DE_.set(id, [...(DE_.get(id) || []), x]); });
+    const cro = A.hechos.map(h => { if (esGol(h)) van[h.l]++; const d = h.s ? `Sale ${h.s.n}` : [HECHO[h.t][1], h.c].filter(Boolean).join(' · '); return `<li${h.l ? ' class="v"' : ''}><b>${min(h)}</b>${signoDe(h.t)}${esGol(h) && cuadra ? `<i class="ml">${van.join(' - ')}</i>` : ''}<span>${esc(h.n)}${d ? `<small>${esc(d)}</small>` : ''}</span></li>`; }).join('');
+    const marca = h => h.t === 'c' || h.t === 'sale' ? `<em class="${h.t === 'c' ? 'en' : 'sa'}">${ico(h.t === 'c' ? 'entra' : 'sale')}<span class="oc">${h.t === 'c' ? 'Entra' : 'Sale'} en el </span>${min(h)}</em>` : `<em>${signoDe(h.t)}</em>`;
+    const jug = x => `<li><b>${x.d ?? ''}</b><span>${esc(x.n)}${x.p ? ' <abbr title="Portero/a">(P)</abbr>' : ''}${x.c ? ' <abbr title="Capitán/a">(C)</abbr>' : ''}${(DE_.get(x.id) || []).map(marca).join('')}</span></li>`, hay = f => [L, V].some(e => f(e).length), grupo_ = (t, f, g) => hay(f) ? `<h4 class="sub">${t}</h4>${lados(l => f(A.equipos[l]).map(g).join(''))}` : '';
+    const arb = Object.entries(A.arbitros.reduce((o, x) => ((o[x.c] ||= []).push(x), o), {}));
+    return `${cro ? `<section class="bl"><h3>Acta del partido</h3><ol class="cro">${cro}</ol></section>` : ''}
+      ${A.penaltis ? `<section class="bl"><h3>Tanda de penaltis<small>${A.penaltis.r.join(' - ')}</small></h3>${lados(l => A.penaltis.t.filter(x => x.l === l).map(x => `<li><b class="${x.ok ? 'en' : 'sa'}">${ico(x.ok ? 'si' : 'no')}<span class="oc">${x.ok ? 'Marcado' : 'Fallado'}</span></b><span>${esc(x.n)}</span></li>`).join(''))}</section>` : ''}
+      ${hay(e => e.jugadores) ? `<section class="bl"><h3>Alineaciones</h3><div class="ali eqa">${[[m.l, L], [m.v, V]].map(([i, e], l) => `<p${l ? ' class="v"' : ''}>${escudo(i, 30)}<span>${esc(corta1(i))}${e.sistema ? `<small>${esc(e.sistema)}</small>` : ''}</span></p>`).join('')}</div>${grupo_('Titulares', e => e.jugadores.filter(x => x.t), jug)}${grupo_('Suplentes', e => e.jugadores.filter(x => !x.t), jug)}${grupo_('Cuerpo técnico', e => e.tecnicos, x => `<li><span>${esc(x.n)}<small>${esc(x.c)}</small></span></li>`)}</section>` : ''}
+      ${arb.length ? `<section class="bl"><h3>Árbitros</h3><dl class="dat arb">${arb.map(([c, a]) => `<div><dt>${esc(c === 'Árbitro asistente' ? a.length > 1 ? 'Asistentes' : 'Asistente' : c)}</dt><dd>${a.map(x => esc(x.n)).join('<br>')}</dd></div>`).join('')}</dl></section>` : ''}
+      ${goles.length && !cuadra || !goles.length && A.gl + A.gv > 0 ? '<p class="nota">El acta no dice quién marcó todos los goles.</p>' : ''}${comprobar}`;
   }
 
   // ───────── Favoritos
@@ -263,7 +287,7 @@
     pinta(`<header class="esc cab"><div class="id"><div><h1>Sobre los datos y tu privacidad</h1></div></div>${cifras([['Ligas', nf.format(IX.ligas.length)], ['Grupos', nf.format(IX.ligas.reduce((n, c) => n + c.g.length, 0))], ['Equipos', nf.format(Object.keys(EQ).length)], ['Partidos', nf.format(tot)]])}</header>
       <section class="bl txt"><h2>De dónde salen</h2><p>Las categorías, las ligas, los equipos, los calendarios, los resultados y las clasificaciones se leen de ${fuera('rffm.es', 'https://www.rffm.es')}, la web de la Real Federación de Fútbol de Madrid. Si algo no coincide, vale lo que diga la RFFM: en cada liga, equipo y partido hay un enlace para comprobarlo.</p></section>
       <section class="bl txt"><h2>Cuándo se actualizan</h2><p>La última lectura es de ${cuando().replace(', ', ' a las ')}. Todo se revisa cada madrugada. Los fines de semana se buscan resultados nuevos durante todo el día y, entre semana, por la tarde y la noche.</p></section>
-      <section class="bl txt"><h2>Nombres de jugadores</h2><p>Las plantillas y los goleadores no se guardan en la app. Se leen de rffm.es en el momento en que los abres, y solo se enseñan el nombre y los goles: sin fotos, teléfonos ni direcciones. Cuando esa conexión no está disponible, tienes el enlace a la página oficial.</p></section>
+      <section class="bl txt"><h2>Nombres de jugadores</h2><p>Las plantillas, las actas y los goleadores no se guardan en la app. Se leen de rffm.es en el momento en que los abres, y solo se enseña lo que publica la RFFM sobre el partido: nombre, dorsal, goles, tarjetas y cambios. Sin fotos, teléfonos ni direcciones. Cuando esa conexión no está disponible, tienes el enlace a la página oficial.</p></section>
       <section class="bl txt"><h2>Tu privacidad</h2><p>No hay que registrarse, no hay publicidad y la app no usa cookies. Los equipos y las ligas que sigues se guardan solo en este dispositivo.</p></section>
       <section class="bl txt"><h2>App independiente</h2><p>Marcador Madrid no es una app oficial ni tiene relación con la RFFM o la RFEF. Los escudos son de sus clubes y federaciones, y aquí solo sirven para identificarlos.</p></section>${pie()}`, 'Sobre los datos');
   }
@@ -305,9 +329,9 @@
   let visual = 0; addEventListener('scroll', () => { visual = scrollY; }, { passive: true });
   async function ruta(nueva = 1, alto = 0) {
     const antes = RUTA.slice(0, 2).join(), n = ++turno; RUTA = (location.hash.slice(1) || 'partidos').split('/'); const [v, a, b, c] = RUTA, F = { partidos: vPartidos, ligas: vLigas, liga: vLiga, equipo: vEquipo, partido: vPartido, favoritos: vFavoritos, datos: vDatos }[v], otra = nueva && RUTA.slice(0, 2).join() !== antes;
-    if (nueva) TOPE.n = 0; marco(); main.classList.toggle('nv', !!otra);
+    IRA = otra ? alto : null; if (nueva) TOPE.n = 0; marco(); main.classList.toggle('nv', !!otra);
     try { await (F ? F(a, b, c) : nada()); } catch (e) { console.error(e); if (n === turno) pinta(aviso('No se han podido cargar los datos', 'Comprueba la conexión y vuelve a intentarlo.', '<button type="button" class="btn p" data-a="otra">Reintentar</button>')); }
-    if (otra && n === turno) scrollTo(0, alto);
+    if (otra && n === turno && alto && Math.abs(scrollY - PUESTO) < 2) scrollTo(0, alto);      // Al volver, otra vez con la página completa, si no se ha movido ya
   }
   (async () => {
     try { [IX, EQ] = await Promise.all([pide('indice.json'), pide('equipos.json')]); } catch { main.innerHTML = aviso('No se han podido cargar los datos', 'Comprueba la conexión y vuelve a abrir la app.'); return; }

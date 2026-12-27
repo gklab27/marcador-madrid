@@ -8,7 +8,7 @@
   datos/equipos.json     nombre, escudo y grupos             datos/s/<lunes>.json    partidos de la semana, por días
 
 Lo ejecuta solo .github/workflows/madrid-rffm.yml. Usa la API pública de la web y respeta su robots.txt: no descarga fichas de equipo,
-de jugadores ni actas. Las plantillas no se guardan aquí: las pide servidor.mjs a rffm.es cuando alguien abre un equipo.
+de jugadores ni actas. Las plantillas y las actas no se guardan aquí: las pide servidor.mjs a rffm.es cuando alguien abre un equipo o un partido.
 Si la descarga llega incompleta sale con error y deja los datos como estaban."""
 import datetime, hashlib, json, re, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
