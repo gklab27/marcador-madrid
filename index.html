@@ -5,8 +5,7 @@
 <title>Marcador Madrid</title>
 <meta name="description" content="Resultados, calendarios, clasificaciones y plantillas de todas las categorías y ligas del fútbol madrileño, con los datos de rffm.es.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111a22" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#0b1116" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#0d1115">
 <meta name="robots" content="noindex">
 <!-- Tarjeta al compartir el enlace en WhatsApp, X, Instagram… Las direcciones tienen que ir enteras -->
 <meta property="og:type" content="website">
@@ -17,7 +16,7 @@
 <meta property="og:image" content="https://gklab27.github.io/app-de-entrenamiento-para-porteros/madrid/img/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Marcador Madrid. Todo el fútbol madrileño, partido a partido. El logo es una M blanca con una estrella, partida como un marcador de paletas">
+<meta property="og:image:alt" content="Marcador Madrid. Todo el fútbol madrileño, partido a partido. El logo es una M blanca con una estrella sobre dos rojos, como las dos mitades de un campo">
 <meta property="og:locale" content="es_ES">
 <meta name="twitter:card" content="summary_large_image">
 <!-- Dirección de la conexión directa con la RFFM (servidor.mjs). Vacío: la misma dirección de la app. En GitHub Pages hay que ponerla entera: https://…/api/rffm -->
@@ -27,20 +26,22 @@
 <link rel="icon" href="img/icono-192.png" sizes="192x192">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icono-180.png">
-<link rel="preload" href="fuente/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuente/instrument.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <a class="salta" href="#main">Ir al contenido</a>
 <header class="top"><div class="in">
-  <a class="marca" href="#partidos"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#a81c1c"/><path fill="#fff" transform="translate(9 9.200) scale(.82)" d="M50 8.6L54.14 18.9L65.22 19.66L56.7 26.78L59.4 37.54L50 31.64L40.6 37.54L43.3 26.78L34.78 19.66L45.86 18.9ZM10 90L10 24L27 24L50 54L73 24L90 24L90 90L71 90L71 62.61L50 90L29 62.61L29 90Z"/></svg><b>Marcador Madrid</b></a>
+  <button type="button" class="atras" data-a="atras" aria-label="Volver" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4.500M11 5l-7 7 7 7"/></svg></button>
+  <a class="marca" href="#partidos"><svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="m1"><rect width="100" height="100" rx="24"/></clipPath><g clip-path="url(#m1)"><path fill="#cf1531" d="M0 0H50V100H0z"/><path fill="#9c0b22" d="M50 0H100V100H50z"/><path fill="#fff" transform="translate(-2.500 -.500) scale(1.050)" d="M17 82L17 22L32.5 22L50 46.5L67.5 22L83 22L83 82L68.5 82L68.5 48L50 72.5L31.5 48L31.5 82ZM50 14.2L52.91 21.2L60.46 21.8L54.71 26.73L56.47 34.1L50 30.15L43.53 34.1L45.29 26.73L39.54 21.8L47.09 21.2Z"/></g></svg><b>Marcador Madrid</b></a>
   <nav id="nav" aria-label="Secciones"></nav>
   <a id="est" class="est" href="#datos" hidden></a>
+  <span id="acc"></span>
   <button type="button" class="bus" data-a="buscar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/></svg><span>Buscar equipo o liga</span></button>
 </div></header>
 <div class="cuerpo">
   <aside id="lado" aria-label="Categorías y ligas"></aside>
-  <main id="main" tabindex="-1"><div class="carga"><svg viewBox="6 6 88 88" aria-hidden="true"><path d="M50 9.4L53.88 19.06L64.27 19.76L56.28 26.44L58.82 36.54L50 31L41.18 36.54L43.72 26.44L35.73 19.76L46.12 19.06ZM90 24L73 24L50 54L27 24L10 24L10 59.01L90 59.01Z"/><path class="pal" d="M10 62.61L29 62.61L29 90L10 90ZM29 62.61L71 62.61L50 90ZM71 62.61L90 62.61L90 90L71 90Z"/></svg><p>Cargando las ligas…</p></div></main>
+  <main id="main" tabindex="-1"><div class="carga"><svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="m2"><rect width="100" height="100" rx="24"/></clipPath><g clip-path="url(#m2)"><path fill="#cf1531" d="M0 0H50V100H0z"/><path fill="#9c0b22" d="M50 0H100V100H50z"/><path fill="#fff" transform="translate(-2.500 -.500) scale(1.050)" d="M17 82L17 22L32.5 22L50 46.5L67.5 22L83 22L83 82L68.5 82L68.5 48L50 72.5L31.5 48L31.5 82ZM50 14.2L52.91 21.2L60.46 21.8L54.71 26.73L56.47 34.1L50 30.15L43.53 34.1L45.29 26.73L39.54 21.8L47.09 21.2Z"/></g></svg><p>Cargando las ligas…</p></div></main>
 </div>
 <dialog id="dlg" aria-label="Buscar equipo o liga"></dialog>
 <script src="app.js"></script>
