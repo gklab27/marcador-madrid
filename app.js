@@ -85,7 +85,6 @@
     return `<svg class="es sin" style="--s:${s}px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8.500 2.800v6.400c0 5.400-3.600 8.800-8.500 10.800-4.900-2-8.500-5.400-8.500-10.800V4.800z"/></svg>`;
   }
   const tono = i => { const x = EQ[i]?.[1]; return '#' + (x >= 0 && IX.tonos?.substr(x * 6, 6) || '272e35'); };      // Fondo oscuro con el color del escudo
-  const mitades = (a, b) => { const [x, y] = [a, b].map(tono), [p, q] = [x, y].map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16))); return `--a:${x};--b:${Math.hypot(...p.map((v, k) => v - q[k])) > 26 ? y : `rgb(${q.map(v => Math.round(v * .76))})`}`; };      // Dos clubes del mismo color: el segundo, un punto más oscuro
   const ESTR = ico('estrella').replace('"i"', '"i mk"'), sigue = s => s ? 'Siguiendo' : 'Seguir', estrella = (t, id, n) => { const s = P[t].includes(id); return `<button type="button" class="fav" data-a="fav" data-t="${t}" data-id="${id}" aria-pressed="${s}" aria-label="${esc(`${sigue(s)} ${n}`)}">${ico('estrella')}<span class="no">Seguir</span><span class="si">Siguiendo</span></button>`; };
 
   // ───────── Partido en una fila
@@ -101,12 +100,12 @@
     const eq = (k, i, a, b) => `<span class="eq ${k}${pierde(a, b)}">${escudo(i, 24)}${nom(i)}</span>`, g = (k, a, b) => `<b class="g ${k}${pierde(a, b)}">${a ?? ''}</b>`, h = o.fecha ? `<b class="f">${m.d ? corta(m.d) : 'Sin fecha'}</b>${s.juego ? '' : m.h}` : `<b>${m.h || (s.fin ? 'Final' : 'Sin hora')}</b>`;
     return `<a class="m${r ? ' cr' : ''}${s.juego ? ' vivo' : ''}${s.paso ? ' paso' : ''}" href="#partido/${m.g}/${m.id}" data-id="${m.id}"${o.fecha ? ' data-f="1"' : ''}${o.yo ? ` data-yo="${o.yo}"` : ''}${vivo(m)}><span class="h">${h}${s.t ? `<span class="${s.juego ? 'jg' : 'oc'}">${s.t}</span>` : ''}</span>${eq('l', m.l, s.gl, s.gv)}${g('a', s.gl, s.gv)}${g('b', s.gv, s.gl)}${eq('v', m.v, s.gv, s.gl)}${r ? `<i class="r ${r[0]}" title="${r[2]}">${r[1]}</i>` : ''}</a>`;
   }
-  // El marcador grande: cada mitad del campo es de un equipo, con el color de su escudo. Abre la ficha del partido y, como destacado, la lista del día
+  // La tarjeta de partido: a cada lado un equipo, con el color de su escudo. Abre la ficha del partido y, como destacado, la lista del día
   function escena(m, D, o = {}) {
     VISTOS.set(m.id, m); const s = estado(m), c = GR[m.g].liga, ir = (u, k, h) => o.uno ? `<span${k}>${h}</span>` : `<a${k} href="${u}">${h}</a>`, x = (a, b) => s.fin && a < b ? ' class="x"' : '';
-    const lado = i => { const p = D ? D.t.findIndex(r => r[0] === i) : -1; return ir(`#equipo/${i}/resultados/${m.g}`, ' class="lado"', `${escudo(i, 78)}<b>${esc(corta1(i))}</b>${p >= 0 ? `<small>${p + 1}.º · ${D.t[p][7]} pts</small>` : ''}`); };
-    const h = `<p class="mig">${ir(`#liga/${c.id}/${m.g}`, '', (o.mio ? ESTR : logo(c.k, 22)) + esc(o.mio ? c.n : titGrupo(m.g)))}<span>${esc(jor(m.j))}</span></p>${lado(m.l)}<div class="mar${s.gl == null ? ' hr' : s.gl > 9 || s.gv > 9 ? ' lg' : ''}"><b>${s.gl != null ? `<i${x(s.gl, s.gv)}>${s.gl}</i><em>-</em><i${x(s.gv, s.gl)}>${s.gv}</i>` : esc(m.h || 'vs')}</b><span${s.juego ? ' class="vv"' : ''}>${s.fin ? 'Finalizado' : s.t || (m.d ? may(fecha(m.d, { weekday: 'short', day: 'numeric', month: 'short' })) : 'Por fijar')}</span></div>${lado(m.v)}`;
-    return `<${o.uno ? `a href="#partido/${m.g}/${m.id}"` : 'section'} class="pt1${s.juego ? ' vivo' : ''}" style="${mitades(m.l, m.v)}" data-id="${m.id}" data-s="${clave(m.id)}"${vivo(m)}>${o.uno ? '' : `<h1 class="oc">${esc(nombre(m.l))} - ${esc(nombre(m.v))}</h1>`}${h}</${o.uno ? 'a' : 'section'}>`;
+    const lado = i => { const p = D ? D.t.findIndex(r => r[0] === i) : -1; return ir(`#equipo/${i}/resultados/${m.g}`, ' class="lado"', `${escudo(i, 78)}<b>${esc(corta1(i))}</b>${p >= 0 ? `<small>${p + 1}.º</small>` : ''}`); };
+    const h = `<p class="mig">${ir(`#liga/${c.id}/${m.g}`, '', (o.mio ? ESTR : logo(c.k, 22)) + esc(o.mio ? c.n : titGrupo(m.g)))}<span>${esc(jor(m.j))}</span></p>${lado(m.l)}<div class="mar${s.gl == null ? ' hr' : s.gl > 9 || s.gv > 9 ? ' lg' : ''}"><b>${s.gl != null ? `<i${x(s.gl, s.gv)}>${s.gl}</i><em>-</em><i${x(s.gv, s.gl)}>${s.gv}</i>` : esc(m.h || 'vs')}</b><span${s.juego ? ' class="vv"' : ''}>${s.t || (m.d ? may(fecha(m.d, { weekday: 'short', day: 'numeric', month: 'short' })) : 'Por fijar')}</span></div>${lado(m.v)}`;
+    return `<${o.uno ? `a href="#partido/${m.g}/${m.id}"` : 'section'} class="pt1${s.juego ? ' vivo' : ''}" style="--a:${tono(m.l)};--b:${tono(m.v)}" data-id="${m.id}" data-s="${clave(m.id)}"${vivo(m)}>${o.uno ? '' : `<h1 class="oc">${esc(nombre(m.l))} - ${esc(nombre(m.v))}</h1>`}${h}</${o.uno ? 'a' : 'section'}>`;
   }
 
   // ───────── Marco: navegación, lateral, fuente y pie
