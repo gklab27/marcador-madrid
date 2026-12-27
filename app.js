@@ -3,10 +3,10 @@
 (() => {
   'use strict';
   const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], main = $('#main'), dlg = $('#dlg');
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`), llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`), llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), may = s => s[0].toUpperCase() + s.slice(1);
   const nf = new Intl.NumberFormat('es-ES', { useGrouping: 'always' }), pl = (n, a, b) => `${nf.format(n)} ${n === 1 ? a : b}`;
-  let IX, EQ, GR = {}, LI = {}, RUTA = [];
-  const MODO = { 1: 'Fútbol 11', 2: 'Fútbol 7', 3: 'Fútbol sala', 4: 'Fútbol 5' };
+  let IX, EQ, GR = {}, LI = {}, DE = {}, RUTA = [];
+  const MODO = { 1: 'Fútbol 11', 2: 'Fútbol 7', 3: 'Fútbol sala', 4: 'Fútbol 5' }, MODOS = [[1, 'Fútbol 11'], [2, 'Fútbol 7'], [3, 'Fútbol sala']];
 
   // ───────── Preferencias (solo en este navegador)
   const leePref = () => { try { return JSON.parse(localStorage.getItem('marcador-madrid')) || {}; } catch { return {}; } };
@@ -15,8 +15,11 @@
   // ───────── Fechas: AAMMDD
   const f2 = d => new Date(2000 + +d.slice(0, 2), d.slice(2, 4) - 1, +d.slice(4), 12), ymd = d => `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
   const mas = (d, n) => { const x = f2(d); x.setDate(x.getDate() + n); return ymd(x); }, lunes = d => mas(d, -((f2(d).getDay() + 6) % 7)), fecha = (d, o) => f2(d).toLocaleDateString('es-ES', o).replace(/\./g, '');
-  const ahora = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts().map(x => [x.type, x.value])); return { d: p.year + p.month + p.day, m: p.hour * 60 + +p.minute }; };
-  const corta = d => fecha(d, { day: 'numeric', month: 'short' }), larga = d => { const s = fecha(d, { weekday: 'long', day: 'numeric', month: 'long' }); return s[0].toUpperCase() + s.slice(1); };
+  const ahora = (t = new Date()) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(t).map(x => [x.type, x.value])); return { d: p.year + p.month + p.day, m: p.hour * 60 + +p.minute, h: `${p.hour}:${p.minute}` }; };
+  const corta = d => fecha(d, { day: 'numeric', month: 'short' }), larga = d => may(fecha(d, { weekday: 'long', day: 'numeric', month: 'long' }));
+  const tramo = ps => { const d = ps.map(m => m.d).filter(Boolean).sort(), a = d[0], b = d.at(-1); return !a ? '' : a === b ? corta(a) : a.slice(0, 4) === b.slice(0, 4) ? `${+a.slice(4)}-${corta(b)}` : `${corta(a)} - ${corta(b)}`; };
+  // De cuándo son los datos. Se dice en todas las pantallas, y en otro color si llevan más de día y medio sin renovarse
+  const cuando = () => { const a = ahora(new Date(IX.actualizado)), n = Math.round((f2(ahora().d) - f2(a.d)) / 864e5); return `${n < 1 ? 'hoy' : n === 1 ? 'ayer' : corta(a.d)}, ${a.h}`; }, viejo = () => Date.now() - new Date(IX.actualizado) > 36 * 36e5;
 
   // ───────── Datos
   const cache = new Map(), pide = f => { if (!cache.has(f)) { const p = fetch(`datos/${f}?v=${encodeURIComponent(IX?.actualizado || Date.now())}`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }); p.catch(() => cache.delete(f)); cache.set(f, p); } return cache.get(f); };
@@ -24,8 +27,25 @@
   const deJornada = (g, r, m, campos) => ({ g, l: m[0], v: m[1], gl: m[2], gv: m[3], d: m[4], h: m[5], w: m[6] >= 0 ? campos[m[6]] : '', id: m[7], j: r[0], nj: r[4] });
   const deSemana = (g, d, m) => ({ g, l: m[0], v: m[1], gl: m[2], gv: m[3], d, h: m[4], id: m[5], j: m[6], nj: m[7] ?? m[6] });
   async function grupo(g) { const a = await pide(`c/${GR[g].liga.id}.json`), d = a.g[g]; return { ...d, ps: d.r.flatMap(r => r[2].map(m => deJornada(g, r, m, a.f))) }; }
-  const jor = j => /^\d+$/.test(j) ? 'Jornada ' + j : j[0].toUpperCase() + j.slice(1).toLowerCase(), nombre = i => EQ[i]?.[0] || 'Equipo', orden = (a, b) => a.d.localeCompare(b.d) || (a.h || '99').localeCompare(b.h || '99');
-  const varios = g => GR[g].liga.g.length > 1, titGrupo = g => GR[g].liga.n + (varios(g) ? ' · ' + GR[g].n : '');
+  const jor = j => /^\d+$/.test(j) ? 'Jornada ' + j : may(j.toLowerCase()), nombre = i => EQ[i]?.[0] || 'Equipo', orden = (a, b) => a.d.localeCompare(b.d) || (a.h || '99').localeCompare(b.h || '99');
+  const varios = g => GR[g].liga.g.length > 1, titGrupo = g => GR[g].liga.n + (varios(g) ? ' · ' + GR[g].n : ''), principal = i => EQ[i][2].find(x => !GR[x].liga.copa) || EQ[i][2][0];
+
+  // ───────── Nombres cortos para filas y tablas: «A.D. Unión Adarve A» → Unión Adarve A. El completo está en la ficha del equipo
+  const ABREV = [[/\bEsc(?:uelas?)?\.? (?:Mpal\.|Mun\.|Municipal) (?:de )?(?:Fut\.|Fútbol|F\.) (?:Pvo\. |de )?/, 'EMF '], [/\b(?:Escuelas? (?:de )?(?:Fútbol|Fut\.|F\.)|Esc\. ?(?:de )?F(?:ut)?\.) (?:de )?/, 'EF '], [/\bEsc(?:uelas?)?\.? (?:Dep\.|Deportivas?) (?:de )?(?:Fútbol )?(?:Mpal\. )?(?:de )?/, 'ED '], [/\bEsc(?:uela)?\.? (?:Mun\.|Municipal) (?:de )?/, 'EM '],
+    [/Gredos San Diego - /, 'GSD '], [/ \(FS\) /, ' '], [/\bFútbol Sala\b/g, 'FS'], [/\bUnión Deportiva\b/, 'UD'], [/\bUniversidad\b/, 'Univ.'], [/\bAsoc\. ?Vec\./, 'A.V.'], [/\bAsoc\. ?Dep\. /, ''], [/\bReal C\.D\./, 'R.C.D.'], [/^ (Madrid) (?:Club de Fútbol|C\.F\.) Femenino/, ' $1 C-FF']];
+  const CLUB = [/^ (?:S\.A\.D\.?|SAD) /, /^ (?:Club|Agrupación) (?:Deportivo Elemental |Deportiv[oa] |de Fútbol |de Atletismo |Polid\. )?/, /^ (?:A\. ?D\.?(?:Y\.? ?C\.)?|A\.D\.C\.(?:R\.)?|A\.C\.[DR]\.|A\.J\.D\.C\.|A\.S\.D\.|AD|ASD|C\.F\.(?:D\.)?|C\.D\.?|C\.D\.[EBA]\.?|C\.P\.|C\.R\.|C\.S\.D\.|C\.|CDE\.?|CDB|CD|U\.D\.|F\.C\.|FC) (?:de Fútbol )?/,
+    / (?:S\.?A\.?D\.?|C\.?F\.?F?|F\.?C\.?|C\.?D|C\.D\.|F\.S\.[FM]\.?|FSF|Club de Fútbol|Fútbol Club)(?= $| - )/];
+  function breve(s) {
+    const [, n, l = ''] = s.match(/^(.*?)(?: ([A-Z]))?$/), junta = x => x.replace(/ +/g, ' '); let x = junta(` ${n} `); for (const [a, b] of ABREV) x = junta(x.replace(a, b)); const largo = x.replace(CLUB[0], ' ').replace(/ (?:S\.A\.D\.|SAD) $/, ' ');
+    for (let a = ''; a !== x;) { a = x; for (const r of CLUB) { const y = junta(x.replace(r, ' ')); if (y.trim()) x = y; } }
+    if (x.trim().length < 6) x = largo; x = x.replace('C-FF', 'CFF').replace(/\b(?:[A-ZÁÉÍÓÚ]\.)+(?:[A-Z]\b\.?)?(?= |$)/g, m => m.length > 2 ? m.replace(/\./g, '') : m).trim().replace(/\.$/, ''); return [may(x), l];
+  }
+  const BREVE = new Map(), CORTO = new Map(), br = i => BREVE.get(i) || BREVE.set(i, breve(nombre(i))).get(i);
+  function corto(i) {                // Si dos equipos del mismo grupo quedaran igual, se usa el nombre completo
+    if (!CORTO.has(i)) { const k = br(i).join(), igual = EQ[i]?.[2].some(g => DE[g].some(o => o !== i && br(o).join() === k)); CORTO.set(i, igual ? [nombre(i).replace(/ [A-Z]$/, ''), br(i)[1]] : br(i)); }
+    return CORTO.get(i);
+  }
+  const corta1 = i => corto(i).join(' ').trim(), nom = i => { const [n, l] = corto(i); return `<span class="n"><span>${esc(n)}</span>${l ? `<i> ${l}</i>` : ''}</span>`; };
 
   // ───────── Conexión directa con la RFFM
   const SRV = $('meta[name=servidor]').content || (location.hostname.endsWith('.github.io') ? '' : '/api/rffm'), VIVO = new Map(), directo = new Map();
@@ -35,140 +55,150 @@
     const p = fetch(u).then(async r => { let j; try { j = await r.json(); } catch { throw new SinServidor(); } if (!r.ok) throw Error(j.error || 'La RFFM no responde'); return j; }, () => { throw Error('No hay conexión'); });
     directo.set(u, { p, fin: Date.now() + seg * 1000 }); p.catch(() => directo.delete(u)); return p;
   }
-  const oficial = (s, c, g) => `https://www.rffm.es/competicion/${s}?temporada=${IX.sid}&tipojuego=${c.m}&competicion=${c.id}&grupo=${g}`;
+  const oficial = (s, c, g) => `https://www.rffm.es/competicion/${s}?temporada=${IX.sid}&tipojuego=${c.m}&competicion=${c.id}&grupo=${g}`, ficha = i => 'https://www.rffm.es/fichaequipo/' + i;
   const minutos = h => +h.slice(0, 2) * 60 + +h.slice(3), posible = m => { const a = ahora(), t = m.h ? a.m - minutos(m.h) : -1; return m.gl == null && m.d === a.d && t >= 0 && t < 150; };
   async function marcadores() {      // Pide solo las jornadas que se están viendo y tienen algún partido a esta hora
     if (!SRV || document.hidden) return; const js = new Map(); $$('.m[data-vivo]').forEach(e => { if (e.offsetParent) js.set(e.dataset.vivo, 1); });
     await Promise.all([...js.keys()].slice(0, 12).map(async k => { const [g, j] = k.split('|'); try { (await rffm({ ver: 'jornada', grupo: g, jornada: j }, 45)).partidos.forEach(p => VIVO.set(p.id, p)); } catch { } }));
-    $$('.m[data-vivo]').forEach(e => { const p = VIVO.get(e.dataset.id), M = VISTOS.get(e.dataset.id); if (p && M && (p.gl != null || p.juego)) { const t = document.createElement('template'); t.innerHTML = fila(M, { fecha: e.dataset.f }); e.replaceWith(t.content); } });
+    $$('.m[data-vivo]').forEach(e => { const p = VIVO.get(e.dataset.id), M = VISTOS.get(e.dataset.id); if (p && M && (p.gl != null || p.juego)) { const t = document.createElement('template'); t.innerHTML = fila(M, { fecha: e.dataset.f, yo: e.dataset.yo }); e.replaceWith(t.content); } });
   }
   setInterval(marcadores, 60000); document.addEventListener('visibilitychange', marcadores);
+  let visto = Date.now(); document.addEventListener('visibilitychange', async () => {      // Al volver a la app tras un rato, mira si hay datos nuevos
+    if (document.hidden || dlg.open || !IX || Date.now() - visto < 9e5) return; visto = Date.now();
+    try { if ((await (await fetch('datos/indice.json?v=' + visto)).json()).actualizado !== IX.actualizado) location.reload(); } catch { }
+  });
 
-  // ───────── Escudos
-  const ICO = { estrella: '<path d="M12 3l2.700 5.900 6.400.700-4.800 4.300 1.400 6.300L12 17l-5.700 3.200 1.400-6.300L2.900 9.600l6.400-.700z"/>', partidos: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2.500V7M16 2.500V7"/>', ligas: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.500H3.500C3.500 9 5 10.500 7.300 10.800M17 5.500h3.500c0 3.500-1.500 5-3.800 5.300M12 14v4M8 20.500h8"/>', izq: '<path d="M15 5l-7 7 7 7"/>', der: '<path d="M9 5l7 7-7 7"/>', fuera: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', lupa: '<circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/>', campo: '<path d="M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>' };
-  const ico = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
+  // ───────── Escudos e iconos
+  const ICO = { estrella: '<path d="M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1.100 5.800L12 16.800l-5.300 2.800 1.100-5.800L3.500 9.700l5.900-.800z"/>', partidos: '<rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 2.800V7M16 2.800V7"/>', ligas: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.500H3.500C3.500 9 5 10.500 7.300 10.800M17 5.500h3.500c0 3.500-1.500 5-3.800 5.300M12 14v4M8 20.500h8"/>', izq: '<path d="M15 5l-7 7 7 7"/>', der: '<path d="M9 5l7 7-7 7"/>', fuera: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', lupa: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>', filtro: '<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/>' };
+  const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`, fuera = (t, u, c = '') => `<a${c ? ` class="${c}"` : ''} href="${esc(u)}" target="_blank" rel="noopener">${t}${ico('fuera')}</a>`;
   const LOGO = { 'tercera-m': 'tercera-m', 'tercera-f': 'tercera-f' }, logo = (k, s) => `<img class="lg" src="img/${LOGO[k] || 'rffm'}${s > 44 ? '' : '-96'}.webp" alt="" width="${s}" height="${s}">`;
   const lamina = (f, j, n) => `background-image:url(../escudos/${f});background-size:${n * 100}% ${n * 100}%;background-position:${j % n * 100 / (n - 1)}% ${Math.floor(j / n) * 100 / (n - 1)}%`;
   function escudo(i, s = 22) {
     const x = EQ[i]?.[1] ?? -1;
-    if (typeof x === 'string') return `<img class="es" style="--s:${s}px" alt="" loading="lazy" src="https://www.rffm.es/_next/image?${esc(new URLSearchParams({ url: 'https://appweb.rffm.es/pnfg/pimg/' + x, w: 256, q: 90 }))}">`;
+    if (typeof x === 'string') return `<img class="es" style="--s:${s}px" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://www.rffm.es/_next/image?${esc(new URLSearchParams({ url: 'https://appweb.rffm.es/pnfg/pimg/' + x, w: 256, q: 90 }))}">`;
     const f = x < 0 ? '' : s > 56 ? IX.hd[Math.floor(x / 9)] : IX.laminas[Math.floor(x / 36)];
     if (f) return `<span class="es" style="--s:${s}px;${s > 56 ? lamina(f, x % 9, 3) : lamina(f, x % 36, 6)}"></span>`;
     return `<svg class="es sin" style="--s:${s}px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8.500 2.800v6.400c0 5.400-3.600 8.800-8.500 10.800-4.900-2-8.500-5.400-8.500-10.800V4.800z"/></svg>`;
   }
-  const colores = i => { const x = EQ[i]?.[1], c = typeof x === 'number' && x >= 0 ? IX.colores[x]?.filter(v => /^#[0-9a-f]{6}$/i.test(v)) : null; return c?.length ? c : null; };
-  const estrella = (t, id, n) => { const s = P[t].includes(id); return `<button type="button" class="fav" data-a="fav" data-t="${t}" data-id="${id}" aria-pressed="${s}" aria-label="${esc(`Seguir ${n}`)}">${ico('estrella')}</button>`; };
+  const ESTR = ico('estrella').replace('"i"', '"i mk"'), sigue = s => s ? 'Siguiendo' : 'Seguir', estrella = (t, id, n) => { const s = P[t].includes(id); return `<button type="button" class="fav" data-a="fav" data-t="${t}" data-id="${id}" aria-pressed="${s}" aria-label="${esc(`${sigue(s)} ${n}`)}">${ico('estrella')}<span class="no">Seguir</span><span class="si">Siguiendo</span></button>`; };
 
   // ───────── Partido en una fila
   const VISTOS = new Map();
   function estado(m) {
     const p = VIVO.get(m.id), a = ahora(); if (p && m.gl == null && (p.gl != null || p.juego)) return { gl: p.gl ?? 0, gv: p.gv ?? 0, juego: p.juego, fin: !p.juego, t: p.juego ? 'En juego' : 'Final' };
     if (m.gl != null) return { gl: m.gl, gv: m.gv, fin: true, t: 'Final' };
-    const paso = m.d < a.d || (m.d === a.d && m.h && a.m - minutos(m.h) >= 150); return { gl: null, gv: null, paso, t: m.h || (paso ? '' : 'Hora por fijar') };
+    const paso = m.d && m.d < a.d || (m.d === a.d && m.h && a.m - minutos(m.h) >= 150); return { gl: null, gv: null, paso, t: paso ? 'Sin resultado' : '' };
   }
+  const signo = (gl, gv, casa) => { const d = (gl - gv) * (casa ? 1 : -1); return d > 0 ? ['w', 'G', 'Ganado'] : d ? ['d', 'P', 'Perdido'] : ['e', 'E', 'Empatado']; };
   function fila(m, o = {}) {
-    VISTOS.set(m.id, m); const s = estado(m), g = (k, a, b) => `<b class="g${s.fin && a < b ? ' menos' : ''}">${a ?? (s.paso ? '–' : '')}</b>`, eq = (i, a, b) => `<span class="eq${s.fin && a < b ? ' menos' : ''}${i === o.yo ? ' yo' : ''}">${escudo(i)}<span>${esc(nombre(i))}</span></span>`;
-    const res = o.yo && s.fin ? (d => `<i class="r ${d > 0 ? 'v' : d ? 'd' : 'e'}" title="${d > 0 ? 'Ganado' : d ? 'Perdido' : 'Empatado'}">${d > 0 ? 'G' : d ? 'P' : 'E'}</i>`)((s.gl - s.gv) * (m.l === o.yo ? 1 : -1)) : '';
-    return `<a class="m${s.juego ? ' vivo' : ''}" href="#partido/${m.g}/${m.id}" data-id="${m.id}"${o.fecha ? ' data-f="1"' : ''}${posible(m) ? ` data-vivo="${m.g}|${m.nj}"` : ''}><span class="h">${o.fecha ? `<b>${corta(m.d)}</b>` : ''}${esc(s.paso ? 'Sin resultado' : s.t)}</span>${eq(m.l, s.gl, s.gv)}${eq(m.v, s.gv, s.gl)}${g('l', s.gl, s.gv)}${g('v', s.gv, s.gl)}${res}</a>`;
+    VISTOS.set(m.id, m); const s = estado(m), pierde = (a, b) => s.fin && a < b ? ' x' : '', t = o.fecha && m.gl != null ? m.h : s.t || (o.fecha && m.h ? m.h : m.h ? '' : 'Sin hora');
+    const eq = (k, i, a, b) => `<span class="eq ${k}${pierde(a, b)}">${escudo(i)}${nom(i)}</span>`, g = (k, a, b) => `<b class="g ${k}${pierde(a, b)}">${a ?? ''}</b>`, r = o.yo && s.fin ? signo(s.gl, s.gv, m.l === o.yo) : null;
+    return `<a class="m${r ? ' cr' : ''}${s.juego ? ' vivo' : ''}" href="#partido/${m.g}/${m.id}" data-id="${m.id}"${o.fecha ? ' data-f="1"' : ''}${o.yo ? ` data-yo="${o.yo}"` : ''}${posible(m) ? ` data-vivo="${m.g}|${m.nj}"` : ''}><span class="h">${o.fecha ? `<b>${m.d ? corta(m.d) : 'Sin fecha'}</b>` : m.h ? `<b>${m.h}</b>` : ''}${t ? `<span>${t}</span>` : ''}</span>${eq('l', m.l, s.gl, s.gv)}${g('a', s.gl, s.gv)}${g('b', s.gv, s.gl)}${eq('v', m.v, s.gv, s.gl)}${r ? `<i class="r ${r[0]}" title="${r[2]}">${r[1]}</i>` : ''}</a>`;
   }
 
-  // ───────── Marco: navegación y lateral
+  // ───────── Marco: navegación, lateral, fuente y pie
   const NAV = [['partidos', 'Partidos', 'partidos'], ['ligas', 'Ligas', 'ligas'], ['favoritos', 'Favoritos', 'estrella']];
   function marco() {
-    const v = RUTA[0], act = { liga: 'ligas', equipo: '', partido: '' }[v] ?? v;
+    const v = RUTA[0], act = { liga: 'ligas', equipo: '', partido: '' }[v] ?? v, est = $('#est');
     $('#nav').innerHTML = NAV.map(([k, n, i]) => `<a href="#${k}"${act === k ? ' aria-current="page"' : ''}>${ico(i)}<span>${n}</span></a>`).join('') + `<button type="button" data-a="buscar">${ico('lupa')}<span>Buscar</span></button>`;
-    const liga = v === 'liga' ? RUTA[1] : '', abierta = LI[liga]?.k, lado = $('#lado');
-    lado.innerHTML = (P.g.length ? `<h2>Tus ligas</h2><ul class="mias">${P.g.map(g => `<li><a href="#liga/${GR[g].liga.id}/${g}"${RUTA[2] === g ? ' aria-current="page"' : ''}>${logo(GR[g].liga.k, 22)}<span>${esc(titGrupo(g))}</span></a></li>`).join('')}</ul>` : '') + `<h2>Categorías</h2>${arbol(abierta, liga)}`;
+    est.innerHTML = `<span>Datos de rffm.es</span><b>${may(cuando())}</b>`; est.className = 'est' + (viejo() ? ' viejo' : ''); est.hidden = false;
+    const liga = v === 'liga' ? RUTA[1] : '';
+    $('#lado').innerHTML = (P.g.length ? `<h2>Tus ligas</h2><ul class="mias">${P.g.map(g => `<li><a href="#liga/${GR[g].liga.id}/${g}"${RUTA[2] === g ? ' aria-current="page"' : ''}>${logo(GR[g].liga.k, 22)}<span>${esc(titGrupo(g))}</span></a></li>`).join('')}</ul>` : '') + `<h2>Categorías</h2>${arbol(LI[liga]?.k, liga, 24)}`;
   }
   const deCat = k => IX.ligas.filter(c => c.k === k && (!P.modo || c.m === P.modo || (P.modo === 2 && c.m === 4)));
-  const arbol = (abierta, liga) => IX.categorias.map(([k, n]) => { const l = deCat(k); if (!l.length) return ''; if (LOGO[k] && l.length === 1) return `<a class="cat" href="#liga/${l[0].id}"${l[0].id === liga ? ' aria-current="page"' : ''}>${logo(k, 28)}<b>${n}</b></a>`; return `<details class="ct" name="cat"${k === abierta ? ' open' : ''}><summary class="cat">${logo(k, 28)}<b>${n}</b><small>${l.length}</small></summary><ul>${l.map(c => `<li><a href="#liga/${c.id}"${c.id === liga ? ' aria-current="page"' : ''}>${logo(c.k, 22)}<span>${esc(c.n)}</span><small>${MODO[c.m].replace('Fútbol ', 'F').replace('Fsala', 'Sala')}</small></a></li>`).join('')}</ul></details>`; }).join('');
-  const modos = () => `<div class="chips" role="group" aria-label="Modalidad">${[[0, 'Todas'], [1, 'Fútbol 11'], [2, 'Fútbol 7'], [3, 'Fútbol sala']].map(([k, n]) => `<button type="button" data-a="modo" data-id="${k}" aria-pressed="${P.modo === k}">${n}</button>`).join('')}</div>`;
+  const arbol = (abierta, liga, t = 32) => IX.categorias.map(([k, n]) => { const l = deCat(k); if (!l.length) return ''; if (LOGO[k] && l.length === 1) return `<a class="cat" href="#liga/${l[0].id}"${l[0].id === liga ? ' aria-current="page"' : ''}>${logo(k, t)}<b>${n}</b></a>`; return `<details class="ct" name="cat"${k === abierta ? ' open' : ''}><summary class="cat">${logo(k, t)}<b>${n}</b><small>${l.length}</small></summary><ul>${l.map(c => `<li><a href="#liga/${c.id}"${c.id === liga ? ' aria-current="page"' : ''}>${logo(c.k, 22)}<span>${esc(c.n)}</span><small>${MODO[c.m].replace('Fútbol ', 'F').replace('Fsala', 'Sala')}</small></a></li>`).join('')}</ul></details>`; }).join('');
+  const seg = (a, act, l, t, c = '') => `<div class="seg ${c}" role="group" aria-label="${t}">${l.map(([k, n]) => `<button type="button" data-a="${a}" data-id="${k}" aria-pressed="${act === k}">${n}</button>`).join('')}</div>`;
   const pinta = (h, t) => { main.innerHTML = h; const p = $('.pes [aria-current]'); if (p) p.parentNode.scrollLeft = p.offsetLeft - p.parentNode.offsetLeft - (p.parentNode.clientWidth - p.offsetWidth) / 2; document.title = t ? `${t} · Marcador Madrid` : 'Marcador Madrid'; marcadores(); };
-  const pie = () => `<footer>Datos de <a href="https://www.rffm.es" target="_blank" rel="noopener">rffm.es</a>, temporada ${IX.temporada}. Actualizados el ${new Date(IX.actualizado).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. App independiente, no oficial de la RFFM.</footer>`;
-  const pestanas = (base, act, l) => `<nav class="pes" aria-label="Apartados">${l.map(([k, n]) => `<a href="${base}/${k}"${k === act ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
-  const ventana = (t, u) => `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${t}${ico('fuera')}</a>`;
+  const fuente = (u, t = 'Comprobar en rffm.es') => `<p class="nota">Fuente: RFFM, ${cuando()}. ${fuera(t, u)}</p>`;
+  const pie = () => `<footer><p><b>Marcador Madrid</b> · Temporada ${IX.temporada}</p><p>Resultados, calendarios y clasificaciones de rffm.es, la web de la Real Federación de Fútbol de Madrid. App independiente, no oficial de la RFFM.</p><p><a href="#datos">Sobre los datos y tu privacidad</a></p></footer>`;
+  const pestanas = (base, act, l, fin = '') => `<nav class="pes" aria-label="Apartados">${l.map(([k, n]) => `<a href="${base}/${k}${fin}"${k === act ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
+  const cifras = (l, ult) => `<dl class="kpi">${l.map(([n, v]) => `<div><dt>${n}</dt><dd>${v}</dd></div>`).join('')}${ult ? `<div class="ra"><dt>Últimos 5</dt><dd class="fo">${ult}</dd></div>` : ''}</dl>`;
+  const aviso = (t, p, b = '') => `<section class="aviso caja"><h2>${t}</h2><p>${p}</p>${b ? `<div>${b}</div>` : ''}</section>`, espera = n => `<div id="vivo"><p class="oc" role="status">Leyendo rffm.es…</p><div class="esq" aria-hidden="true">${[...Array(n)].map((_, i) => `<i style="--w:${[46, 62, 38, 54][i % 4]}%"></i>`).join('')}</div></div>`;
 
   // ───────── Partidos por día
   function diaInicial() { const h = ahora().d, ds = Object.keys(IX.dias); if (IX.dias[h]) return h; const s = ds.find(d => d > h), a = ds.filter(d => d < h).pop(); return !s ? a || h : !a || f2(s) - f2(h) <= f2(h) - f2(a) ? s : a; }
+  let FILTROS = false;
   async function vPartidos(d) {
     const hoy = ahora().d, auto = !/^\d{6}$/.test(d || ''); if (auto) d = diaInicial();
     const l = lunes(d), sem = Object.values(IX.dias).length && await pide(`s/${l}.json`).catch(() => ({})), porG = sem[d] || {}, ds = [...Array(7)].map((_, i) => mas(l, i));
-    const pasa = m => { const s = estado(m); return P.ver === 'todos' || (P.ver === 'fin') === !!s.fin; }, cats = IX.categorias.filter(([k]) => IX.ligas.some(c => c.k === k)); let n = 0, mios = [];
+    const pasa = m => { const s = estado(m); return P.ver === 'todos' || (P.ver === 'fin' ? s.fin : !s.fin && !s.paso); }; let n = 0; const mios = [], sigo = [];
     const bloques = IX.ligas.map(c => {
       if ((P.cat && c.k !== P.cat) || (P.modo && c.m !== P.modo && !(P.modo === 2 && c.m === 4))) return ''; const gs = [];
-      for (const g of c.g) { const todos = (porG[g.id] || []).map(m => deSemana(g.id, d, m)), ps = todos.filter(pasa).sort(orden); if (!ps.length) continue; n += ps.length; gs.push([g, ps]); mios.push(...(P.g.includes(g.id) ? ps : ps.filter(m => P.e.includes(m.l) || P.e.includes(m.v)))); }
+      for (const g of c.g) { const ps = (porG[g.id] || []).map(m => deSemana(g.id, d, m)).filter(pasa).sort(orden), e = ps.filter(m => P.e.includes(m.l) || P.e.includes(m.v)); if (!ps.length) continue; n += ps.length; if (e.length) mios.push([g.id, e]); if (P.g.includes(g.id)) sigo.push([c, [[g, ps]], 1]); else gs.push([g, ps]); }
       return gs.length ? [c, gs] : '';
     }).filter(Boolean);
     LAZY.clear(); let abiertos = 0;
-    const html = bloques.map(([c, gs]) => `<section class="bl"><h2><a href="#liga/${c.id}">${logo(c.k, 30)}<span>${esc(c.n)}</span></a><small>${MODO[c.m]}</small></h2>${gs.map(([g, ps]) => { const ab = P.g.includes(g.id) || LOGO[c.k] || abiertos < 4 || bloques.length === 1 && gs.length < 4; if (ab) abiertos++; LAZY.set(g.id, () => ps.map(m => fila(m)).join('')); return `<details class="gr" data-g="${g.id}"${ab ? ' open' : ''}><summary><span>${esc(g.n)}</span><small>${pl(ps.length, 'partido', 'partidos')}</small></summary><div class="ps">${ab ? LAZY.get(g.id)() : ''}</div><a class="mas" href="#liga/${c.id}/${g.id}/clasificacion">Clasificación</a></details>`; }).join('')}</section>`).join('');
-    pinta(`<h1 class="oc">Partidos</h1><div class="cal"><a href="#partidos/${mas(l, -7)}" class="fl" aria-label="Semana anterior">${ico('izq')}</a><div class="dias">${ds.map(x => `<a href="#partidos/${x}"${x === d ? ' aria-current="date"' : ''} class="${x === hoy ? 'hoy' : ''}${IX.dias[x] ? '' : ' no'}"><span>${x === hoy ? 'Hoy' : fecha(x, { weekday: 'short' })}</span><b>${+x.slice(4)}</b><small>${IX.dias[x] ? nf.format(IX.dias[x]) : '–'}</small></a>`).join('')}</div><a href="#partidos/${mas(l, 7)}" class="fl" aria-label="Semana siguiente">${ico('der')}</a></div>
-      <div class="filtros"><div class="chips" role="group" aria-label="Estado">${[['todos', 'Todos'], ['fin', 'Con resultado'], ['prox', 'Por jugar']].map(([k, t]) => `<button type="button" data-a="ver" data-id="${k}" aria-pressed="${P.ver === k}">${t}</button>`).join('')}</div><label class="sel"><span class="oc">Categoría</span><select data-a="cat"><option value="">Todas las categorías</option>${cats.map(([k, t]) => `<option value="${k}"${P.cat === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="sel"><span class="oc">Modalidad</span><select data-a="modo">${[[0, 'Toda modalidad'], [1, 'Fútbol 11'], [2, 'Fútbol 7'], [3, 'Fútbol sala']].map(([k, t]) => `<option value="${k}"${P.modo === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
-      <div class="tit"><p><b>${larga(d)}</b> <span>${auto && d !== hoy ? (d > hoy ? 'Hoy no se juega. Estos son los próximos partidos' : 'Hoy no se juega. Estos son los últimos partidos') : pl(n, 'partido', 'partidos')}</span></p><label class="ir">${ico('partidos')}<span>Ir a una fecha</span><input type="date" data-a="fecha" value="20${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4)}"></label></div>
-      ${mios.length ? `<section class="bl mio"><h2><span>${ico('estrella')}Los que sigues</span></h2><div class="ps">${mios.sort(orden).map(m => fila(m)).join('')}</div></section>` : ''}
-      ${html || `<p class="aviso">${IX.dias[d] ? 'Ningún partido de este día cumple los filtros.' : 'No hay partidos este día.'}</p>`}${pie()}`);
+    const html = [...sigo, ...bloques].map(([c, gs, mio]) => {
+      const u = '#liga/' + c.id, cab = (extra, der, x = '') => `<section class="bl${mio ? ' sigo' : ''}"><h2><a href="${u}${x}">${logo(c.k, 28)}<span class="li">${esc(c.n)}${extra ? ` <small>${extra}</small>` : ''}</span></a>${mio ? ESTR : ''}${der}</h2>`;
+      if (mio || c.g.length === 1) { const [g, ps] = gs[0]; return cab([g.n === 'Grupo único' ? '' : esc(g.n), c.m === 1 ? '' : MODO[c.m]].filter(Boolean).join(' · '), c.copa ? '' : `<a class="ver" href="${u}/${g.id}/clasificacion">Clasificación</a>`, '/' + g.id) + `<div class="ps">${ps.map(m => fila(m)).join('')}</div></section>`; }
+      return cab('', `<small>${MODO[c.m]}</small>`) + gs.map(([g, ps]) => { const ab = abiertos < 4 || bloques.length === 1 && gs.length < 4; if (ab) abiertos++; LAZY.set(g.id, () => ps.map(m => fila(m)).join('')); return `<details class="gr" data-g="${g.id}"${ab ? ' open' : ''}><summary><span>${esc(g.n)}</span><small>${pl(ps.length, 'partido', 'partidos')}</small></summary><div class="ps">${ab ? LAZY.get(g.id)() : ''}</div>${c.copa ? '' : `<a class="mas" href="${u}/${g.id}/clasificacion">Clasificación${ico('der')}</a>`}</details>`; }).join('') + '</section>';
+    }).join(''), hay = !!(P.cat || P.modo), ab = hay || FILTROS;
+    pinta(`<nav class="cal" aria-label="Días"><a href="#partidos/${mas(l, -7)}" class="fl" aria-label="Semana anterior">${ico('izq')}</a><div class="dias">${ds.map(x => `<a href="#partidos/${x}"${x === d ? ' aria-current="date"' : ''} class="${x === hoy ? 'hoy' : ''}${IX.dias[x] ? '' : ' no'}"><span>${x === hoy ? 'Hoy' : may(fecha(x, { weekday: 'short' }))}</span><b>${+x.slice(4)}</b><small>${IX.dias[x] ? nf.format(IX.dias[x]) : '–'}</small></a>`).join('')}</div><a href="#partidos/${mas(l, 7)}" class="fl" aria-label="Semana siguiente">${ico('der')}</a></nav>
+      <div class="tit"><div><h1>${larga(d)}</h1><p>${auto && d !== hoy ? (d > hoy ? 'Hoy no se juega. Estos son los próximos partidos: ' : 'Hoy no se juega. Estos son los últimos partidos: ') + nf.format(n) : pl(n, 'partido', 'partidos')}</p></div><label class="ir">${ico('partidos')}<span>Ir a una fecha</span><input type="date" data-a="fecha" aria-label="Ir a una fecha" value="20${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4)}"></label></div>
+      <div class="filtros${ab ? ' ab' : ''}">${seg('ver', P.ver, [['todos', 'Todos'], ['fin', 'Jugados'], ['prox', 'Por jugar']], 'Estado')}<button type="button" class="btn" data-a="filtros" aria-expanded="${ab}">${hay ? 'Quitar filtros' : ico('filtro') + 'Filtrar'}</button><label class="sel"><span class="oc">Categoría</span><select data-a="cat"><option value="">Todas las categorías</option>${IX.categorias.map(([k, t]) => `<option value="${k}"${P.cat === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="sel"><span class="oc">Modalidad</span><select data-a="modo">${[[0, 'Toda modalidad'], ...MODOS].map(([k, t]) => `<option value="${k}"${P.modo === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      ${mios.length ? `<section class="bl mio"><h2><span>${ESTR}Tus equipos</span></h2>${mios.map(([g, ps]) => `<a class="sub" href="#liga/${GR[g].liga.id}/${g}">${logo(GR[g].liga.k, 20)}<span>${esc(titGrupo(g))}</span></a><div class="ps">${ps.map(m => fila(m)).join('')}</div>`).join('')}</section>` : ''}
+      ${html || (IX.dias[d] ? aviso('Ningún partido con estos filtros', 'Cambia el estado, la categoría o la modalidad para ver el resto de partidos de este día.') : aviso('Sin partidos este día', 'Elige otro día en el calendario de arriba.'))}${pie()}`);
   }
   const LAZY = new Map();
   document.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('.gr') && d.open) { const c = $('.ps', d); if (!c.innerHTML) { c.innerHTML = LAZY.get(d.dataset.g)?.() || ''; marcadores(); } } }, true);
 
   // ───────── Ligas
   function vLigas() {
-    pinta(`<div class="hd"><h1>Categorías y ligas</h1><p>${pl(IX.ligas.length, 'competición', 'competiciones')}, ${pl(IX.ligas.reduce((n, c) => n + c.g.length, 0), 'grupo', 'grupos')} y ${pl(Object.keys(EQ).length, 'equipo', 'equipos')} en la temporada ${IX.temporada}.</p></div>${modos()}
-      ${matchMedia('(max-width:900px)').matches ? `<div class="bl arb">${arbol()}</div>` : `<div class="cats">${IX.categorias.map(([k, n]) => { const l = deCat(k); return l.length ? `<section class="bl"><h2><span>${logo(k, 44)}<span>${n}</span></span></h2><ul class="ls">${l.map(c => `<li><a href="#liga/${c.id}">${logo(c.k, 26)}<span><b>${esc(c.n)}</b><small>${MODO[c.m]} · ${pl(c.g.length, 'grupo', 'grupos')} · ${pl(c.g.reduce((s, g) => s + g.e, 0), 'equipo', 'equipos')}</small></span>${ico('der')}</a></li>`).join('')}</ul></section>` : ''; }).join('')}</div>`}${pie()}`, 'Ligas');
+    pinta(`<div class="hd"><h1>Categorías y ligas</h1><p>${pl(IX.ligas.length, 'competición', 'competiciones')}, ${pl(IX.ligas.reduce((n, c) => n + c.g.length, 0), 'grupo', 'grupos')} y ${pl(Object.keys(EQ).length, 'equipo', 'equipos')} en la temporada ${IX.temporada}.</p></div><div class="lad">${seg('modo', P.modo, [[0, 'Todas'], ...MODOS], 'Modalidad', 'modos')}</div>
+      ${matchMedia('(max-width:959px)').matches ? `<div class="bl arb">${arbol()}</div>` : `<div class="cats">${IX.categorias.map(([k, n]) => { const l = deCat(k); return l.length ? `<section class="bl"><h2><span>${logo(k, 40)}<span>${n}</span></span></h2><ul class="ls">${l.map(c => `<li><a href="#liga/${c.id}">${logo(c.k, 24)}<span><b>${esc(c.n)}</b><small>${MODO[c.m]} · ${pl(c.g.length, 'grupo', 'grupos')} · ${pl(c.g.reduce((s, g) => s + g.e, 0), 'equipo', 'equipos')}</small></span>${ico('der')}</a></li>`).join('')}</ul></section>` : ''; }).join('')}</div>`}${pie()}`, 'Ligas');
   }
 
   // ───────── Clasificación. La total es la de la RFFM; en casa y fuera se calcula con los partidos
-  const FORMA = (ps, i) => ps.filter(m => m.gl != null && (m.l === i || m.v === i)).sort(orden).slice(-5).map(m => { const d = (m.gl - m.gv) * (m.l === i ? 1 : -1); return `<a href="#partido/${m.g}/${m.id}" class="r ${d > 0 ? 'v' : d ? 'd' : 'e'}" title="${esc(`${nombre(m.l)} ${m.gl}-${m.gv} ${nombre(m.v)}`)}">${d > 0 ? 'G' : d ? 'P' : 'E'}</a>`; }).join('');
+  const FORMA = (ps, i) => ps.filter(m => m.gl != null && (m.l === i || m.v === i)).sort(orden).slice(-5).map(m => { const r = signo(m.gl, m.gv, m.l === i); return `<a href="#partido/${m.g}/${m.id}" class="r ${r[0]}" title="${esc(`${r[2]}: ${corta1(m.l)} ${m.gl}-${m.gv} ${corta1(m.v)}`)}">${r[1]}</a>`; }).join('');
+  const zona = n => 'z' + (/^playoff/i.test(n) ? 2 : /^(ascenso|$)/i.test(n) ? 1 : /^descenso/i.test(n) ? 4 : 3), dg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
   let LADO = 'total';
   function tabla(D, g, yo) {
-    if (!D.t.length) return `<p class="aviso">${GR[g].liga.copa ? 'Esta competición es de eliminatorias y no tiene clasificación.' : 'La RFFM no publica la clasificación de este grupo.'}</p>`;
+    if (!D.t.length) return aviso('Sin clasificación', GR[g].liga.copa ? 'Esta competición se juega por eliminatorias.' : 'La RFFM no publica la clasificación de este grupo.');
     let fs = D.t; if (LADO !== 'total') {
       const c = Object.fromEntries(D.t.map(r => [r[0], [r[0], 0, 0, 0, 0, 0, 0, 0, -1, 0]])), casa = LADO === 'casa';
       for (const m of D.ps) { const r = c[casa ? m.l : m.v]; if (m.gl == null || !r) continue; const a = casa ? m.gl : m.gv, b = casa ? m.gv : m.gl; r[1]++; r[a > b ? 2 : a < b ? 4 : 3]++; r[5] += a; r[6] += b; r[7] += a > b ? 3 : a === b ? 1 : 0; }
       fs = Object.values(c).sort((a, b) => b[7] - a[7] || (b[5] - b[6]) - (a[5] - a[6]) || b[5] - a[5]);
     }
     const z = LADO === 'total' ? D.z : [], us = z.filter((_, i) => fs.some(r => r[8] === i)), s = LADO === 'total' ? fs.filter(r => r[9]) : [];
-    return `<div class="chips" role="group" aria-label="Partidos que cuentan">${[['total', 'Total'], ['casa', 'En casa'], ['fuera', 'Fuera']].map(([k, n]) => `<button type="button" data-a="lado" data-id="${k}" aria-pressed="${LADO === k}">${n}</button>`).join('')}</div>
-      <div class="tb"><table><thead><tr><th scope="col"><span class="oc">Puesto</span>#</th><th scope="col" class="iz">Equipo</th>${[['PJ', 'Partidos jugados'], ['G', 'Ganados'], ['E', 'Empatados'], ['P', 'Perdidos'], ['GF', 'Goles a favor', 'an'], ['GC', 'Goles en contra', 'an'], ['DG', 'Diferencia de goles'], ['Pts', 'Puntos']].map(([a, b, c]) => `<th scope="col"${c ? ` class="${c}"` : ''}><abbr title="${b}">${a}</abbr></th>`).join('')}<th scope="col" class="an">Últimos 5</th></tr></thead><tbody>${fs.map((r, i) => `<tr${r[0] === yo ? ' class="yo"' : ''}><td class="ps0"><i${z[r[8]] ? ` style="background:${esc(z[r[8]][1])}" title="${esc(z[r[8]][0])}"` : ''}></i>${i + 1}</td><th scope="row"><a href="#equipo/${r[0]}/resultados/${g}">${escudo(r[0], 24)}<span>${esc(nombre(r[0]))}</span></a></th>${r.slice(1, 5).map(v => `<td>${v}</td>`).join('')}<td class="an">${r[5]}</td><td class="an">${r[6]}</td><td>${r[5] - r[6] > 0 ? '+' : ''}${r[5] - r[6]}</td><td class="pt">${r[7]}</td><td class="an fo">${LADO === 'total' ? FORMA(D.ps, r[0]) : FORMA(D.ps.filter(m => (LADO === 'casa' ? m.l : m.v) === r[0]), r[0])}</td></tr>`).join('')}</tbody></table></div>
-      ${us.length ? `<ul class="ley">${us.map(x => `<li><i style="background:${esc(x[1])}"></i>${esc(x[0])}</li>`).join('')}</ul>` : ''}${s.length ? `<p class="nota">Con sanción de puntos: ${s.map(r => `${esc(nombre(r[0]))} (${r[9] > 0 ? '−' : '+'}${Math.abs(r[9])})`).join(', ')}.</p>` : ''}`;
+    return `<div class="lad">${seg('lado', LADO, [['total', 'Total'], ['casa', 'En casa'], ['fuera', 'Fuera']], 'Partidos que cuentan')}</div>
+      <div class="tb"><table><thead><tr><th scope="col"><span class="oc">Puesto</span>#</th><th scope="col" class="iz">Equipo</th>${[['PJ', 'Partidos jugados'], ['G', 'Ganados'], ['E', 'Empatados'], ['P', 'Perdidos'], ['GF', 'Goles a favor', 'an'], ['GC', 'Goles en contra', 'an'], ['DG', 'Diferencia de goles'], ['Pts', 'Puntos']].map(([a, b, c]) => `<th scope="col"${c ? ` class="${c}"` : ''}><abbr title="${b}">${a}</abbr></th>`).join('')}<th scope="col" class="an">Últimos 5</th></tr></thead><tbody>${fs.map((r, i) => `<tr${r[0] === yo ? ' class="yo"' : ''}><td class="ps0">${z[r[8]] ? `<i class="${zona(z[r[8]][0])}" title="${esc(z[r[8]][0] || 'Ascenso')}"></i>` : ''}${i + 1}</td><th scope="row"><a href="#equipo/${r[0]}/resultados/${g}">${escudo(r[0], 24)}${nom(r[0])}</a></th>${r.slice(1, 5).map(v => `<td>${v}</td>`).join('')}<td class="an">${r[5]}</td><td class="an">${r[6]}</td><td>${dg(r[5] - r[6])}</td><td class="pt">${r[7]}</td><td class="an fo">${LADO === 'total' ? FORMA(D.ps, r[0]) : FORMA(D.ps.filter(m => (LADO === 'casa' ? m.l : m.v) === r[0]), r[0])}</td></tr>`).join('')}</tbody></table></div>
+      ${us.length ? `<ul class="ley">${us.map(x => `<li><i class="${zona(x[0])}"></i>${esc(x[0] || 'Ascenso')}</li>`).join('')}</ul>` : ''}${s.length ? `<p class="nota">Con sanción de puntos: ${s.map(r => `${esc(corta1(r[0]))} (${r[9] > 0 ? '−' : '+'}${Math.abs(r[9])})`).join(', ')}.</p>` : ''}${LADO === 'total' ? '' : '<p class="nota">Calculada con los resultados de la liga. La clasificación oficial es la total.</p>'}`;
   }
   // Jornadas: jugadas (de la última a la primera) o por jugar (de la primera a la última)
-  const TOPE = { n: 0 };
-  function jornadas(ps, fin, o = {}) {
+  const TOPE = { n: 0 }, vacio = fin => fin ? aviso('Todavía no hay resultados', 'Aparecerán aquí cuando la RFFM los publique.') : aviso('No quedan partidos por jugar', 'Los resultados están en el apartado anterior.');
+  function jornadas(ps, fin) {
     const js = new Map(); ps.filter(m => !!estado(m).fin === fin).forEach(m => js.has(m.j) ? js.get(m.j).push(m) : js.set(m.j, [m])); let l = [...js].map(([j, a]) => [j, a.sort(orden)]);
-    l.sort((a, b) => fin ? orden(b[1].at(-1), a[1].at(-1)) : orden(a[1][0], b[1][0])); const tot = l.length, k = TOPE.n || 4; l = l.slice(0, k);
-    if (!tot) return `<p class="aviso">${fin ? 'Todavía no hay resultados.' : 'No quedan partidos por jugar.'}</p>`;
-    return l.map(([j, a]) => `<section class="bl"><h3>${esc(jor(j))}</h3><div class="ps">${a.map(m => fila(m, { fecha: 1, ...o })).join('')}</div></section>`).join('') + (tot > k ? `<button type="button" class="btn an1" data-a="mas">Ver más jornadas (${tot - k})</button>` : '');
+    l.sort((a, b) => fin ? orden(b[1].at(-1), a[1].at(-1)) : orden(a[1][0], b[1][0])); const tot = l.length, k = TOPE.n || 4; if (!tot) return vacio(fin);
+    return l.slice(0, k).map(([j, a]) => `<section class="bl"><h3>${esc(jor(j))}<small>${tramo(a)}</small></h3><div class="ps">${a.map(m => fila(m, { fecha: 1 })).join('')}</div></section>`).join('') + (tot > k ? `<button type="button" class="btn an1" data-a="mas">Ver más jornadas (${tot - k})</button>` : '');
   }
-  const error = (e, que, u) => e instanceof SinServidor ? `<div class="aviso caja"><p><b>${que} se leen en directo de rffm.es.</b> Esta copia de la app no tiene activada esa conexión, pero puedes verlo en la web oficial.</p>${ventana('Abrir en rffm.es', u)}</div>` : `<div class="aviso caja"><p>${esc(e.message)}. Prueba otra vez en un momento o míralo en la web oficial.</p><button type="button" class="btn" data-a="otra">Reintentar</button>${ventana('Abrir en rffm.es', u)}</div>`;
+  const error = (e, que, u) => e instanceof SinServidor ? aviso(`${que}, en rffm.es`, 'Se leen en directo de la web de la RFFM. Esa conexión aún no está activada en esta copia de la app, pero puedes verlo en la página oficial.', fuera('Abrir en rffm.es', u, 'btn')) : aviso('No se ha podido leer', `${esc(e.message)}. Prueba otra vez en un momento o míralo en la página oficial.`, `<button type="button" class="btn p" data-a="otra">Reintentar</button>${fuera('Abrir en rffm.es', u, 'btn')}`);
 
   async function vLiga(id, g, tab = 'resultados') {
-    const c = LI[id]; if (!c) return nada(); g = c.g.some(x => x.id === g) ? g : c.g.find(x => P.g.includes(x.id))?.id || c.g[0].id; const D = await grupo(g), G = GR[g], base = `#liga/${id}/${g}`; let h = '';
+    const c = LI[id]; if (!c) return nada(); g = c.g.some(x => x.id === g) ? g : c.g.find(x => P.g.includes(x.id))?.id || c.g[0].id; const D = await grupo(g), G = GR[g]; let h = '';
     const l = [['resultados', 'Resultados'], ['calendario', 'Calendario'], ...(c.copa && !D.t.length ? [] : [['clasificacion', 'Clasificación']]), ['goleadores', 'Goleadores'], ['equipos', 'Equipos']]; if (!l.some(x => x[0] === tab)) tab = 'resultados';
     if (tab === 'resultados') h = jornadas(D.ps, true); else if (tab === 'calendario') h = jornadas(D.ps, false); else if (tab === 'clasificacion') h = tabla(D, g);
-    else if (tab === 'equipos') { const es = [...new Set([...D.t.map(r => r[0]), ...D.ps.flatMap(m => [m.l, m.v]), ...(D.e || [])])].sort((a, b) => nombre(a).localeCompare(nombre(b), 'es')); h = `<ul class="eqs">${es.map(i => `<li><a href="#equipo/${i}/plantilla/${g}">${escudo(i, 56)}<span>${esc(nombre(i))}</span></a></li>`).join('')}</ul>`; }
-    else h = '<div id="vivo"><p class="aviso">Leyendo los goleadores en rffm.es…</p></div>';
-    pinta(`<header class="cab">${logo(c.k, 72)}<div><p>${[LOGO[c.k] ? G.n : IX.categorias.find(x => x[0] === c.k)[1], MODO[c.m], IX.temporada].map(x => `<span class="nb">${esc(x)}</span>`).join(' · ')}</p><h1>${esc(c.n)}</h1></div>${estrella('g', g, titGrupo(g))}</header>
-      ${c.g.length > 1 ? `<label class="sel gde"><span>Grupo</span><select data-a="grupo" data-l="${id}" data-tab="${tab}">${c.g.map(x => `<option value="${x.id}"${x.id === g ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>` : ''}${pestanas(base, tab, l)}${h}${pie()}`, titGrupo(g));
+    else if (tab === 'equipos') { const es = [...new Set([...D.t.map(r => r[0]), ...D.ps.flatMap(m => [m.l, m.v]), ...(D.e || [])])].sort((a, b) => corta1(a).localeCompare(corta1(b), 'es')); h = `<ul class="eqs">${es.map(i => `<li><a href="#equipo/${i}/plantilla/${g}">${escudo(i, 36)}<span>${esc(corta1(i))}</span>${ico('der')}</a></li>`).join('')}</ul>`; }
+    else h = espera(8);
+    pinta(`<header class="cab"><div class="id">${logo(c.k, 64)}<div><p>${[LOGO[c.k] ? G.n : IX.categorias.find(x => x[0] === c.k)[1], MODO[c.m], IX.temporada].map(x => `<span class="nb">${esc(x)}</span>`).join(' · ')}</p><h1>${esc(c.n)}</h1></div>${estrella('g', g, titGrupo(g))}</div><div class="bar">${c.g.length > 1 ? `<label class="sel"><span>Grupo</span><select data-a="grupo" data-l="${id}" data-tab="${tab}">${c.g.map(x => `<option value="${x.id}"${x.id === g ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>` : ''}${pestanas(`#liga/${id}/${g}`, tab, l)}</div></header>${h}${tab === 'goleadores' ? '' : fuente(oficial({ resultados: 'resultados-y-jornadas', clasificacion: 'clasificaciones' }[tab] || 'calendario', c, g))}${pie()}`, titGrupo(g));
     if (tab === 'goleadores') {
-      const v = $('#vivo'); let r; try { const { goles } = await rffm({ ver: 'goleadores', grupo: g, liga: id }); r = goles.length ? `<div class="tb"><table class="gol"><thead><tr><th scope="col">#</th><th scope="col" class="iz">Jugador</th><th scope="col"><abbr title="Partidos jugados">PJ</abbr></th><th scope="col"><abbr title="De penalti">Pen</abbr></th><th scope="col">Goles</th></tr></thead><tbody>${goles.slice(0, 50).map((x, i) => `<tr><td class="ps0">${i + 1}</td><th scope="row"><a href="#equipo/${x.e}/plantilla/${g}">${escudo(x.e, 24)}<span>${esc(x.n)}<small>${esc(nombre(x.e))}</small></span></a></th><td>${x.pj}</td><td>${x.p}</td><td class="pt">${x.g}</td></tr>`).join('')}</tbody></table></div>` : '<p class="aviso">La RFFM no publica goleadores de este grupo.</p>'; } catch (e) { r = error(e, 'Los goleadores', oficial('goleadores', c, g)); }
+      const v = $('#vivo'), u = oficial('goleadores', c, g); let r; try { const { goles } = await rffm({ ver: 'goleadores', grupo: g, liga: id }); r = goles.length ? `<div class="tb"><table class="gol"><thead><tr><th scope="col">#</th><th scope="col" class="iz">Jugador</th><th scope="col"><abbr title="Partidos jugados">PJ</abbr></th><th scope="col"><abbr title="De penalti">Pen</abbr></th><th scope="col">Goles</th></tr></thead><tbody>${goles.slice(0, 50).map((x, i) => `<tr><td class="ps0">${i + 1}</td><th scope="row"><a href="#equipo/${x.e}/plantilla/${g}">${escudo(x.e, 24)}<span>${esc(x.n)}<small>${esc(corta1(x.e))}</small></span></a></th><td>${x.pj}</td><td>${x.p}</td><td class="pt">${x.g}</td></tr>`).join('')}</tbody></table></div><p class="nota">Leído ahora de la RFFM. ${fuera('Comprobar en rffm.es', u)}</p>` : aviso('Sin goleadores', 'La RFFM no publica los goleadores de este grupo.'); } catch (e) { r = error(e, 'Los goleadores', u); }
       if (v.isConnected) v.innerHTML = r;
     }
   }
 
   // ───────── Equipo
   async function vEquipo(i, tab = 'resultados', g) {
-    const e = EQ[i]; if (!e) return nada(); g = e[2].includes(g) ? g : e[2].find(x => !GR[x].liga.copa) || e[2][0]; const D = await grupo(g), c = GR[g].liga, ps = D.ps.filter(m => m.l === i || m.v === i), pos = D.t.findIndex(r => r[0] === i), col = colores(i); let h = '';
+    const e = EQ[i]; if (!e) return nada(); g = e[2].includes(g) ? g : principal(i); const D = await grupo(g), c = GR[g].liga, ps = D.ps.filter(m => m.l === i || m.v === i), pos = D.t.findIndex(r => r[0] === i), t = D.t[pos]; let h = '';
     const l = [['resultados', 'Resultados'], ['calendario', 'Calendario'], ['clasificacion', 'Clasificación'], ['plantilla', 'Plantilla']]; if (!l.some(x => x[0] === tab)) tab = 'resultados';
-    if (tab === 'clasificacion') h = tabla(D, g, i); else if (tab === 'plantilla') h = '<div id="vivo"><p class="aviso">Leyendo la plantilla en rffm.es…</p></div>';
-    else { const fin = tab === 'resultados', a = ps.filter(m => !!estado(m).fin === fin).sort((x, y) => fin ? orden(y, x) : orden(x, y)); h = a.length ? `<section class="bl"><div class="ps">${a.map(m => fila(m, { fecha: 1, yo: i })).join('')}</div></section>` : `<p class="aviso">${fin ? 'Todavía no hay resultados.' : 'No quedan partidos por jugar.'}</p>`; }
-    pinta(`<header class="cab eqc"${col ? ` style="--c1:${col[0]};--c2:${col[1] || col[0]}"` : ''}>${escudo(i, 84)}<div><p><a href="#liga/${c.id}/${g}/clasificacion">${esc(titGrupo(g))}</a></p><h1>${esc(e[0])}</h1>${pos >= 0 ? `<p>${pos + 1}.º con ${pl(D.t[pos][7], 'punto', 'puntos')} <span class="fo">${FORMA(D.ps, i)}</span></p>` : ''}</div>${estrella('e', i, e[0])}</header>
-      ${e[2].length > 1 ? `<label class="sel gde"><span>Competición</span><select data-a="comp" data-e="${i}" data-tab="${tab}">${e[2].map(x => `<option value="${x}"${x === g ? ' selected' : ''}>${esc(titGrupo(x))}</option>`).join('')}</select></label>` : ''}${pestanas(`#equipo/${i}`, tab, l).replace(/(href="#equipo\/[^"]+)"/g, `$1/${g}"`)}${h}${pie()}`, e[0]);
+    if (tab === 'clasificacion') h = tabla(D, g, i); else if (tab === 'plantilla') h = espera(10);
+    else { const fin = tab === 'resultados', a = ps.filter(m => !!estado(m).fin === fin).sort((x, y) => fin ? orden(y, x) : orden(x, y)); h = a.length ? `<section class="bl"><div class="ps">${a.map(m => fila(m, { fecha: 1, yo: i })).join('')}</div></section>` : vacio(fin); }
+    pinta(`<header class="cab eqc"><div class="id">${escudo(i, 72)}<div><p><a href="#liga/${c.id}/${g}/clasificacion">${esc(titGrupo(g))}</a></p><h1>${esc(e[0])}</h1></div>${estrella('e', i, e[0])}</div>${t ? cifras([['Puesto', `${pos + 1}.º`], ['Puntos', t[7]], ['Partidos', t[1]], ['Dif. goles', dg(t[5] - t[6])]], FORMA(D.ps, i)) : ''}<div class="bar">${e[2].length > 1 ? `<label class="sel"><span>Competición</span><select data-a="comp" data-e="${i}" data-tab="${tab}">${e[2].map(x => `<option value="${x}"${x === g ? ' selected' : ''}>${esc(titGrupo(x))}</option>`).join('')}</select></label>` : ''}${pestanas(`#equipo/${i}`, tab, l, '/' + g)}</div></header>${h}${tab === 'plantilla' ? '' : fuente(ficha(i))}${pie()}`, e[0]);
     if (tab === 'plantilla') {
-      const v = $('#vivo'), u = 'https://www.rffm.es/fichaequipo/' + i; let r;
+      const v = $('#vivo'), u = ficha(i); let r;
       try {
         const [p, s] = await Promise.all([rffm({ ver: 'plantilla', equipo: i }), rffm({ ver: 'goleadores', grupo: g, liga: c.id }).catch(() => ({ goles: [] }))]), G = new Map(s.goles.filter(x => x.e === i).map(x => [x.id, x])), hay = G.size > 0;
-        const lista = (t, a) => a.length ? `<section class="bl"><h3>${t} <small>${a.length}</small></h3><ul class="pls">${a.map(x => `<li>${esc(x.n)}</li>`).join('')}</ul></section>` : '';
-        r = (p.jugadores.length ? `<section class="bl"><h3>Jugadores <small>${p.jugadores.length}</small></h3><ul class="pls ju">${p.jugadores.map(x => { const y = G.get(x.id); return `<li><span>${esc(x.n)}</span>${y ? `<b>${pl(y.g, 'gol', 'goles')}</b>` : ''}</li>`; }).join('')}</ul></section>` : '<p class="aviso">La RFFM todavía no publica los jugadores de este equipo.</p>') + lista('Cuerpo técnico', p.tecnicos) + lista('Auxiliares', p.auxiliares) + lista('Delegados', p.delegados) + `<p class="nota">Leído ahora de la ficha oficial${hay ? `. Los goles son los de ${esc(titGrupo(g))}` : ''}.</p>${ventana('Ver la ficha en rffm.es', u)}`;
+        const lista = (t, a, f = x => esc(x.n)) => a.length ? `<section class="bl"><h3>${t}<small>${a.length}</small></h3><ul class="pls">${a.map(x => `<li>${f(x)}</li>`).join('')}</ul></section>` : '';
+        r = (lista('Jugadores', p.jugadores, x => { const y = G.get(x.id); return `<span>${esc(x.n)}</span>${y ? `<b>${pl(y.g, 'gol', 'goles')}</b>` : ''}`; }) || aviso('Plantilla sin publicar', 'La RFFM todavía no publica los jugadores de este equipo.')) + lista('Cuerpo técnico', p.tecnicos) + lista('Auxiliares', p.auxiliares) + lista('Delegados', p.delegados) + `<p class="nota">Leído ahora de la ficha oficial${hay ? `. Los goles son los de ${esc(titGrupo(g))}` : ''}. ${fuera('Comprobar en rffm.es', u)}</p>`;
       } catch (x) { r = error(x, 'Las plantillas', u); }
       if (v.isConnected) v.innerHTML = r;
     }
@@ -177,26 +207,37 @@
   // ───────── Partido
   async function vPartido(g, id) {
     if (!GR[g]) return nada(); const D = await grupo(g), m = D.ps.find(x => x.id === id); if (!m) return nada(); const s = estado(m), c = GR[g].liga;
-    const lado = i => { const p = D.t.findIndex(r => r[0] === i); return `<a class="lado" href="#equipo/${i}/resultados/${g}">${escudo(i, 84)}<b>${esc(nombre(i))}</b>${p >= 0 ? `<small>${p + 1}.º · ${pl(D.t[p][7], 'punto', 'puntos')}</small>` : ''}</a>`; };
-    const ult = i => { const a = D.ps.filter(x => x.id !== id && x.gl != null && (x.l === i || x.v === i) && x.d <= m.d).sort(orden).slice(-5).reverse(); return a.length ? `<section class="bl"><h3>Últimos de ${esc(nombre(i))}</h3><div class="ps">${a.map(x => fila(x, { fecha: 1, yo: i })).join('')}</div></section>` : ''; }, entre = D.ps.filter(x => x.id !== id && [x.l, x.v].includes(m.l) && [x.l, x.v].includes(m.v));
-    const fa = [m.l, m.v].map(i => D.t.find(r => r[0] === i)), cmp = fa[0]?.[1] && fa[1]?.[1] ? [['Puntos', 7], ['Ganados', 2], ['Goles a favor', 5], ['Goles en contra', 6]] : [];
-    pinta(`<p class="mig"><a href="#liga/${c.id}/${g}">${logo(c.k, 26)}${esc(titGrupo(g))}</a> <span>${esc(jor(m.j))}</span></p><section class="pt1${s.juego ? ' vivo' : ''}"><h1 class="oc">${esc(nombre(m.l))} - ${esc(nombre(m.v))}</h1>${lado(m.l)}<div class="mar"><b>${s.gl != null ? `${s.gl}<i>-</i>${s.gv}` : esc(m.h || 'vs')}</b><span>${esc(s.fin || s.juego ? s.t : s.paso ? 'Sin resultado' : m.h ? '' : 'Hora por fijar')}</span></div>${lado(m.v)}</section>
-      <ul class="dat"><li>${ico('partidos')}<span>${m.d ? larga(m.d) : 'Fecha por fijar'}${m.h ? `, ${m.h}` : ''}</span></li>${m.w ? `<li>${ico('campo')}<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.w + ', Madrid')}" target="_blank" rel="noopener">${esc(m.w)}</a></li>` : ''}</ul>
-      ${cmp.length ? `<section class="bl"><h3>Cara a cara en la liga</h3><div class="cmp">${cmp.map(([n, k]) => { const [a, b] = [fa[0][k], fa[1][k]], t = a + b || 1; return `<div><b>${a}</b><span>${n}</span><b>${b}</b><i style="--a:${a / t * 100}%"></i></div>`; }).join('')}</div></section>` : ''}
-      ${entre.length ? `<section class="bl"><h3>El otro partido entre los dos</h3><div class="ps">${entre.map(x => fila(x, { fecha: 1 })).join('')}</div></section>` : ''}<div class="dos">${ult(m.l)}${ult(m.v)}</div>${s.fin ? ventana('Ver el acta en rffm.es', 'https://www.rffm.es/acta-partido/' + id) : ''}${pie()}`, `${nombre(m.l)} - ${nombre(m.v)}`);
+    const lado = i => { const p = D.t.findIndex(r => r[0] === i); return `<a class="lado" href="#equipo/${i}/resultados/${g}">${escudo(i, 72)}<b>${esc(corta1(i))}</b>${p >= 0 ? `<small>${p + 1}.º · ${pl(D.t[p][7], 'punto', 'puntos')}</small>` : ''}</a>`; };
+    const ult = i => { const a = D.ps.filter(x => x.id !== id && x.gl != null && (x.l === i || x.v === i) && x.d <= m.d).sort(orden).slice(-5).reverse(); return a.length ? `<section class="bl"><h3>Últimos de ${esc(corta1(i))}</h3><div class="ps">${a.map(x => fila(x, { fecha: 1, yo: i })).join('')}</div></section>` : ''; }, entre = D.ps.filter(x => x.id !== id && [x.l, x.v].includes(m.l) && [x.l, x.v].includes(m.v));
+    const fa = [m.l, m.v].map(i => D.t.find(r => r[0] === i)), cmp = fa[0]?.[1] && fa[1]?.[1] ? [['Puntos', 7], ['Ganados', 2], ['Goles a favor', 5], ['Goles en contra', 6]] : [], conCampo = m.w && !m.w.includes('Campo por confirmar');
+    pinta(`<section class="pt1${s.juego ? ' vivo' : ''}"><h1 class="oc">${esc(nombre(m.l))} - ${esc(nombre(m.v))}</h1><p class="mig"><a href="#liga/${c.id}/${g}">${logo(c.k, 24)}${esc(titGrupo(g))}</a><span>${esc(jor(m.j))}</span></p>${lado(m.l)}<div class="mar"><b>${s.gl != null ? `<i>${s.gl}</i><em>-</em><i>${s.gv}</i>` : esc(m.h || 'vs')}</b><span${s.juego ? ' class="vv"' : ''}>${s.fin ? 'Finalizado' : s.t || (m.d ? may(fecha(m.d, { weekday: 'short', day: 'numeric', month: 'short' })) : '')}</span></div>${lado(m.v)}</section>
+      <section class="bl"><dl class="dat"><div><dt>Fecha</dt><dd>${m.d ? larga(m.d) : 'Por fijar'}${m.h ? `, ${m.h}` : ''}</dd></div>${m.w ? `<div><dt>Campo</dt><dd>${esc(m.w)}${conCampo ? fuera('Cómo llegar', `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.w.replace(/ \d.*$| F7$/, '') + ', Madrid')}`, 'ap') : ''}</dd></div>` : ''}${s.fin ? `<div><dt>Acta</dt><dd>${fuera('Ver en rffm.es', 'https://www.rffm.es/acta-partido/' + id)}</dd></div>` : ''}</dl></section>
+      ${cmp.length ? `<section class="bl"><h3>Comparativa en la liga</h3><div class="cmp"><p><span>${esc(corta1(m.l))}</span><span>${esc(corta1(m.v))}</span></p>${cmp.map(([n, k]) => { const [a, b] = [fa[0][k], fa[1][k]], x = Math.max(a, b) || 1; return `<div><b>${a}</b><i style="--p:${a / x * 100}%"></i><span>${n}</span><i style="--p:${b / x * 100}%"></i><b>${b}</b></div>`; }).join('')}</div></section>` : ''}
+      ${entre.length ? `<section class="bl"><h3>El otro partido entre los dos</h3><div class="ps">${entre.map(x => fila(x, { fecha: 1 })).join('')}</div></section>` : ''}<div class="dos">${ult(m.l)}${ult(m.v)}</div>${fuente(oficial('resultados-y-jornadas', c, g))}${pie()}`, `${corta1(m.l)} - ${corta1(m.v)}`);
   }
 
   // ───────── Favoritos
   async function vFavoritos() {
-    const es = await Promise.all(P.e.map(async i => { const g = EQ[i][2].find(x => !GR[x].liga.copa) || EQ[i][2][0], ps = (await grupo(g)).ps.filter(m => m.l === i || m.v === i).sort(orden); return `<section class="bl"><h2><a href="#equipo/${i}/resultados/${g}">${escudo(i, 32)}<span>${esc(nombre(i))}</span></a>${estrella('e', i, nombre(i))}</h2><div class="ps">${[ps.filter(m => m.gl != null).pop(), ps.find(m => m.gl == null && m.d >= ahora().d)].filter(Boolean).map(m => fila(m, { fecha: 1, yo: i })).join('') || '<p class="aviso">Sin partidos.</p>'}</div></section>`; }));
-    const gs = await Promise.all(P.g.map(async g => { const D = await grupo(g), c = GR[g].liga; return `<section class="bl"><h2><a href="#liga/${c.id}/${g}/clasificacion">${logo(c.k, 32)}<span>${esc(titGrupo(g))}</span></a>${estrella('g', g, titGrupo(g))}</h2>${D.t.length ? `<ol class="top5">${D.t.slice(0, 5).map(r => `<li><a href="#equipo/${r[0]}/resultados/${g}">${escudo(r[0])}<span>${esc(nombre(r[0]))}</span><b>${r[7]}</b></a></li>`).join('')}</ol>` : ''}<a class="mas" href="#liga/${c.id}/${g}">Ver resultados</a></section>`; }));
-    pinta(`<div class="hd"><h1>Favoritos</h1></div>${es.length || gs.length ? (es.length ? `<h2 class="sep">Equipos</h2><div class="dos">${es.join('')}</div>` : '') + (gs.length ? `<h2 class="sep">Ligas</h2><div class="dos">${gs.join('')}</div>` : '') : `<div class="aviso caja"><p>Aún no sigues nada. Toca la estrella ${ico('estrella')} de un equipo o de una liga y lo tendrás aquí y arriba del todo en los partidos del día.</p><button type="button" class="btn" data-a="buscar">Buscar tu equipo</button></div>`}${pie()}`, 'Favoritos');
+    const es = await Promise.all(P.e.map(async i => { const g = principal(i), ps = (await grupo(g)).ps.filter(m => m.l === i || m.v === i).sort(orden); return `<section class="bl"><h2><a href="#equipo/${i}/resultados/${g}">${escudo(i, 36)}<span>${esc(corta1(i))}<small>${esc(titGrupo(g))}</small></span></a>${estrella('e', i, nombre(i))}</h2><div class="ps">${[ps.filter(m => m.gl != null).pop(), ps.find(m => m.gl == null && m.d >= ahora().d)].filter(Boolean).map(m => fila(m, { fecha: 1, yo: i })).join('') || '<p class="aviso">Sin partidos.</p>'}</div></section>`; }));
+    const gs = await Promise.all(P.g.map(async g => { const D = await grupo(g), c = GR[g].liga; return `<section class="bl"><h2><a href="#liga/${c.id}/${g}/clasificacion">${logo(c.k, 36)}<span>${esc(c.n)}<small>${[varios(g) ? GR[g].n : '', MODO[c.m]].filter(Boolean).map(esc).join(' · ')}</small></span></a>${estrella('g', g, titGrupo(g))}</h2>${D.t.length ? `<ol class="top5">${D.t.slice(0, 5).map((r, n) => `<li><a href="#equipo/${r[0]}/resultados/${g}"><span>${n + 1}</span>${escudo(r[0], 24)}${nom(r[0])}<b>${r[7]}</b></a></li>`).join('')}</ol>` : ''}<a class="mas" href="#liga/${c.id}/${g}">Resultados${ico('der')}</a></section>`; }));
+    pinta(`<div class="hd"><h1>Favoritos</h1><p>Los equipos y las ligas que sigues. Se guardan solo en este dispositivo.</p></div>${es.length || gs.length ? `<div class="${es.length && gs.length ? 'dos' : 'una'}">${[['Equipos', es], ['Ligas', gs]].map(([t, a]) => a.length ? `<section class="col"><h2 class="sep">${t}</h2>${a.join('')}</section>` : '').join('')}</div>` : aviso('Aún no sigues nada', 'Toca la estrella de un equipo o de una liga. Lo tendrás aquí, y sus partidos saldrán los primeros cada día.', '<button type="button" class="btn p" data-a="buscar">Buscar tu equipo</button><a class="btn" href="#ligas">Ver las ligas</a>')}${pie()}`, 'Favoritos');
   }
-  const nada = () => pinta('<div class="aviso caja"><p>Esto ya no está en los datos de la RFFM.</p><a class="btn" href="#partidos">Ir a los partidos</a></div>');
+
+  // ───────── De dónde salen los datos
+  function vDatos() {
+    const tot = Object.values(IX.dias).reduce((a, b) => a + b, 0);
+    pinta(`<header class="cab"><div class="id"><div><p>Marcador Madrid</p><h1>Sobre los datos y tu privacidad</h1></div></div>${cifras([['Ligas', nf.format(IX.ligas.length)], ['Grupos', nf.format(IX.ligas.reduce((n, c) => n + c.g.length, 0))], ['Equipos', nf.format(Object.keys(EQ).length)], ['Partidos', nf.format(tot)]])}</header>
+      <section class="bl txt"><h2>De dónde salen</h2><p>Las categorías, las ligas, los equipos, los calendarios, los resultados y las clasificaciones se leen de ${fuera('rffm.es', 'https://www.rffm.es')}, la web de la Real Federación de Fútbol de Madrid. Si algo no coincide, vale lo que diga la RFFM: en cada liga, equipo y partido hay un enlace para comprobarlo.</p></section>
+      <section class="bl txt"><h2>Cuándo se actualizan</h2><p>La última lectura es de ${cuando().replace(', ', ' a las ')}. Todo se revisa cada madrugada. Los fines de semana se buscan resultados nuevos durante todo el día y, entre semana, por la tarde y la noche.</p></section>
+      <section class="bl txt"><h2>Nombres de jugadores</h2><p>Las plantillas y los goleadores no se guardan en la app. Se leen de rffm.es en el momento en que los abres, y solo el nombre: sin fotos, teléfonos ni direcciones. Cuando esa conexión no está disponible, tienes el enlace a la página oficial.</p></section>
+      <section class="bl txt"><h2>Tu privacidad</h2><p>No hay que registrarse, no hay publicidad y la app no usa cookies. Los equipos y las ligas que sigues se guardan solo en este dispositivo.</p></section>
+      <section class="bl txt"><h2>App independiente</h2><p>Marcador Madrid no es una app oficial ni tiene relación con la RFFM o la RFEF. Los escudos son de sus clubes y federaciones, y aquí solo sirven para identificarlos.</p></section>${pie()}`, 'Sobre los datos');
+  }
+  const nada = () => pinta(aviso('Esta página ya no existe', 'Puede que la RFFM haya cambiado o retirado esta competición.', '<a class="btn p" href="#partidos">Ver los partidos</a><a class="btn" href="#ligas">Ver las ligas</a>') + pie());
 
   // ───────── Buscador
   let BUS; function buscar() {
-    BUS ||= [...IX.ligas.map(c => ({ t: llano(`${c.n} ${MODO[c.m]} ${IX.categorias.find(k => k[0] === c.k)[1]}`), n: c.n, s: `${MODO[c.m]} · ${pl(c.g.length, 'grupo', 'grupos')}`, u: `#liga/${c.id}`, i: () => logo(c.k, 30), o: 0 })), ...Object.entries(EQ).map(([i, e]) => { const g = e[2].find(x => !GR[x].liga.copa) || e[2][0]; return { t: llano(`${e[0]} ${titGrupo(g)}`).replace(/\./g, ''), n: e[0], s: titGrupo(g), u: `#equipo/${i}/resultados/${g}`, i: () => escudo(i, 30), o: GR[g].i }; })];
+    BUS ||= [...IX.ligas.map(c => ({ t: llano(`${c.n} ${MODO[c.m]} ${IX.categorias.find(k => k[0] === c.k)[1]}`), n: c.n, s: `${MODO[c.m]} · ${pl(c.g.length, 'grupo', 'grupos')}`, u: `#liga/${c.id}`, i: () => logo(c.k, 32), o: 0 })), ...Object.entries(EQ).map(([i, e]) => { const g = principal(i); return { t: llano(`${e[0]} ${titGrupo(g)}${e[0].startsWith('Gredos') ? ' gsd' : ''}`).replace(/\./g, ''), n: e[0], s: titGrupo(g), u: `#equipo/${i}/resultados/${g}`, i: () => escudo(i, 32), o: GR[g].i }; })];
     dlg.innerHTML = `<form method="dialog"><label>${ico('lupa')}<input type="search" id="q" placeholder="Equipo, club o liga" autocomplete="off" aria-label="Buscar equipo, club o liga"></label><button class="btn">Cerrar</button></form><div id="res" aria-live="polite"><p class="aviso">Escribe parte del nombre. Puedes añadir la categoría: «moscardó juvenil».</p></div>`; dlg.showModal(); $('#q').focus();
   }
   dlg.addEventListener('input', e => {
@@ -210,8 +251,8 @@
   document.addEventListener('click', e => {
     if (e.target.matches('.ir input')) try { e.target.showPicker(); } catch { } const b = e.target.closest('button[data-a]'); if (!b) return; const { a, id, t } = b.dataset;
     if (a === 'buscar') return buscar();
-    if (a === 'fav') { const l = P[t], k = l.indexOf(id); k < 0 ? l.push(id) : l.splice(k, 1); guarda(); $$(`.fav[data-id="${id}"]`).forEach(x => x.setAttribute('aria-pressed', k < 0)); marco(); return RUTA[0] === 'favoritos' && ruta(0); }
-    if (a === 'modo') { P.modo = +id; guarda(); } else if (a === 'ver') { P.ver = id; guarda(); } else if (a === 'lado') LADO = id; else if (a === 'mas') TOPE.n = 99;
+    if (a === 'fav') { const l = P[t], k = l.indexOf(id), s = k < 0; s ? l.push(id) : l.splice(k, 1); guarda(); $$(`.fav[data-id="${id}"]`).forEach(x => { x.setAttribute('aria-pressed', s); x.setAttribute('aria-label', x.getAttribute('aria-label').replace(/^\S+/, sigue(s))); }); marco(); return RUTA[0] === 'favoritos' && ruta(0); }
+    if (a === 'modo') { P.modo = +id; guarda(); } else if (a === 'ver') { P.ver = id; guarda(); } else if (a === 'lado') LADO = id; else if (a === 'mas') TOPE.n = 99; else if (a === 'filtros') { if (P.cat || P.modo) { P.cat = ''; P.modo = 0; FILTROS = false; guarda(); } else FILTROS = !FILTROS; }
     const foco = `button[data-a="${a}"]${id ? `[data-id="${id}"]` : ''}`; ruta(0).then(() => $(foco)?.focus({ preventScroll: true }));
   });
   document.addEventListener('change', e => {
@@ -221,14 +262,14 @@
   });
   let turno = 0;
   async function ruta(nueva = 1) {
-    const antes = RUTA.slice(0, 2).join(), n = ++turno; RUTA = (location.hash.slice(1) || 'partidos').split('/'); const [v, a, b, c] = RUTA, F = { partidos: vPartidos, ligas: vLigas, liga: vLiga, equipo: vEquipo, partido: vPartido, favoritos: vFavoritos }[v];
+    const antes = RUTA.slice(0, 2).join(), n = ++turno; RUTA = (location.hash.slice(1) || 'partidos').split('/'); const [v, a, b, c] = RUTA, F = { partidos: vPartidos, ligas: vLigas, liga: vLiga, equipo: vEquipo, partido: vPartido, favoritos: vFavoritos, datos: vDatos }[v];
     if (v === 'main') return; if (nueva) TOPE.n = 0; marco();
-    try { await (F ? F(a, b, c) : nada()); } catch (e) { console.error(e); if (n === turno) pinta(`<div class="aviso caja"><p>No se han podido cargar los datos. Comprueba la conexión.</p><button type="button" class="btn" data-a="otra">Reintentar</button></div>`); }
+    try { await (F ? F(a, b, c) : nada()); } catch (e) { console.error(e); if (n === turno) pinta(aviso('No se han podido cargar los datos', 'Comprueba la conexión y vuelve a intentarlo.', '<button type="button" class="btn p" data-a="otra">Reintentar</button>')); }
     if (nueva && RUTA.slice(0, 2).join() !== antes) scrollTo(0, 0);
   }
   (async () => {
-    try { IX = await pide('indice.json'); EQ = await pide('equipos.json'); } catch { main.innerHTML = '<div class="aviso caja"><p>No se han podido cargar los datos. Comprueba la conexión y vuelve a abrir la app.</p></div>'; return; }
-    let i = 0; for (const c of IX.ligas) { LI[c.id] = c; for (const g of c.g) GR[g.id] = { ...g, liga: c, i: ++i }; }
+    try { [IX, EQ] = await Promise.all([pide('indice.json'), pide('equipos.json')]); } catch { main.innerHTML = aviso('No se han podido cargar los datos', 'Comprueba la conexión y vuelve a abrir la app.'); return; }
+    let i = 0; for (const c of IX.ligas) { LI[c.id] = c; for (const g of c.g) GR[g.id] = { ...g, liga: c, i: ++i }; } for (const e in EQ) for (const g of EQ[e][2]) (DE[g] ||= []).push(e);
     P.g = P.g.filter(g => GR[g]); P.e = P.e.filter(e => EQ[e]); addEventListener('hashchange', () => ruta()); ruta();
   })();
 })();

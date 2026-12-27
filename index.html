@@ -5,7 +5,7 @@
 <title>Marcador Madrid</title>
 <meta name="description" content="Resultados, calendarios, clasificaciones y plantillas de todas las categorías y ligas del fútbol madrileño, con los datos de rffm.es.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#a81c1c">
+<meta name="theme-color" content="#111a22">
 <meta name="robots" content="noindex">
 <!-- Tarjeta al compartir el enlace en WhatsApp, X, Instagram… Las direcciones tienen que ir enteras -->
 <meta property="og:type" content="website">
@@ -26,20 +26,20 @@
 <link rel="icon" href="img/icono-192.png" sizes="192x192">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icono-180.png">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..110,400..800&display=swap">
+<link rel="preload" href="fuente/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <a class="salta" href="#main">Ir al contenido</a>
 <header class="top"><div class="in">
-  <a class="marca" href="#partidos"><svg viewBox="6 6 88 88" aria-hidden="true"><path id="mk1" d="M50 9.4L53.88 19.06L64.27 19.76L56.28 26.44L58.82 36.54L50 31L41.18 36.54L43.72 26.44L35.73 19.76L46.12 19.06ZM90 24L73 24L50 54L27 24L10 24L10 59.01L90 59.01Z"/><path id="mk2" d="M10 62.61L29 62.61L29 90L10 90ZM29 62.61L71 62.61L50 90ZM71 62.61L90 62.61L90 90L71 90Z"/></svg><b>Marcador <span>Madrid</span></b></a>
+  <a class="marca" href="#partidos"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#a81c1c"/><path fill="#fff" transform="translate(9 9.200) scale(.82)" d="M50 8.6L54.14 18.9L65.22 19.66L56.7 26.78L59.4 37.54L50 31.64L40.6 37.54L43.3 26.78L34.78 19.66L45.86 18.9ZM10 90L10 24L27 24L50 54L73 24L90 24L90 90L71 90L71 62.61L50 90L29 62.61L29 90Z"/></svg><b>Marcador Madrid</b></a>
   <nav id="nav" aria-label="Secciones"></nav>
+  <a id="est" class="est" href="#datos" hidden></a>
   <button type="button" class="bus" data-a="buscar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/></svg><span>Buscar equipo o liga</span></button>
 </div></header>
 <div class="cuerpo">
   <aside id="lado" aria-label="Categorías y ligas"></aside>
-  <main id="main" tabindex="-1"><div class="carga"><svg viewBox="6 6 88 88" aria-hidden="true"><use href="#mk1"/><use href="#mk2" class="pal"/></svg><p>Cargando las ligas…</p></div></main>
+  <main id="main" tabindex="-1"><div class="carga"><svg viewBox="6 6 88 88" aria-hidden="true"><path d="M50 9.4L53.88 19.06L64.27 19.76L56.28 26.44L58.82 36.54L50 31L41.18 36.54L43.72 26.44L35.73 19.76L46.12 19.06ZM90 24L73 24L50 54L27 24L10 24L10 59.01L90 59.01Z"/><path class="pal" d="M10 62.61L29 62.61L29 90L10 90ZM29 62.61L71 62.61L50 90ZM71 62.61L90 62.61L90 90L71 90Z"/></svg><p>Cargando las ligas…</p></div></main>
 </div>
 <dialog id="dlg" aria-label="Buscar equipo o liga"></dialog>
 <script src="app.js"></script>
