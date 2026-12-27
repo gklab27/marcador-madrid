@@ -334,13 +334,13 @@
   const nada = () => pinta('<h1 class="oc">Página no encontrada</h1>' + aviso('Esta página ya no existe', 'Puede que la RFFM haya cambiado o retirado esta competición.', '<a class="btn p" href="#partidos">Ver los partidos</a><a class="btn" href="#ligas">Ver las ligas</a>') + pie());
 
   // ───────── Buscador
-  let BUS; function buscar() {
+  const AYUDA = '<p class="aviso">Escribe parte del nombre. Puedes añadir la categoría: «moscardó juvenil».</p>'; let BUS; function buscar() {
     BUS ||= [...IX.ligas.map(c => ({ t: llano(`${c.n} ${MODO[c.m]} ${nomCat(c.k)}`), n: c.n, s: `${MODO[c.m]} · ${pl(c.g.length, 'grupo', 'grupos')}`, u: `#liga/${c.id}`, i: () => logo(c.k, 26), o: 0 })), ...Object.entries(EQ).map(([i, e]) => { const g = principal(i); return { t: llano(`${e[0]} ${titGrupo(g)}${e[0].startsWith('Gredos') ? ' gsd' : ''}`).replace(/\./g, ''), n: e[0], s: titGrupo(g), u: `#equipo/${i}/resumen/${g}`, i: () => escudo(i, 26), f: () => estrella('e', i, e[0]), o: GR[g].i }; })];
-    dlg.innerHTML = `<form method="dialog"><label>${ico('lupa')}<input type="search" id="q" placeholder="Equipo, club o liga" autocomplete="off" aria-label="Buscar equipo, club o liga"></label><button class="btn">Cerrar</button></form><div id="res" aria-live="polite"><p class="aviso">Escribe parte del nombre. Puedes añadir la categoría: «moscardó juvenil».</p></div>`; dlg.showModal(); $('#q').focus();
+    dlg.innerHTML = `<form method="dialog"><label>${ico('lupa')}<input type="search" id="q" placeholder="Equipo, club o liga" autocomplete="off" aria-label="Buscar equipo, club o liga"></label><button class="btn">Cerrar</button></form><div id="res" aria-live="polite">${AYUDA}</div>`; dlg.showModal(); $('#q').focus();
   }
   dlg.addEventListener('input', e => {
     const ws = llano(e.target.value).replace(/\./g, '').split(/\s+/).filter(Boolean), r = ws.length && ws.join('').length > 1 ? BUS.filter(x => ws.every(w => x.t.includes(w))).sort((a, b) => a.o - b.o) : [], v = r.slice(0, 40), parte = (t, a) => a.length ? `${ti(t, '', 2)}<ul class="ls">${a.map(x => `<li><a href="${x.u}">${x.i()}<span><b>${esc(x.n)}</b><small>${esc(x.s)}</small></span></a>${x.f ? x.f() : ''}</li>`).join('')}</ul>` : '';
-    $('#res').innerHTML = r.length ? `${parte('Ligas', v.filter(x => !x.f))}${parte('Equipos', v.filter(x => x.f))}${r.length > 40 ? `<p class="nota">Hay ${nf.format(r.length - 40)} más. Escribe algo más para afinar.</p>` : ''}` : ws.join('').length > 1 ? '<p class="aviso">Nada con ese nombre. Prueba con una sola palabra.</p>' : '';
+    $('#res').innerHTML = r.length ? `${parte('Ligas', v.filter(x => !x.f))}${parte('Equipos', v.filter(x => x.f))}${r.length > 40 ? `<p class="nota">Hay ${nf.format(r.length - 40)} más. Escribe algo más para afinar.</p>` : ''}` : ws.join('').length > 1 ? '<p class="aviso">Nada con ese nombre. Prueba con una sola palabra.</p>' : AYUDA;
   });
   dlg.addEventListener('submit', e => { if (e.submitter && !e.submitter.matches(':focus')) { e.preventDefault(); const a = $('#res a'); if (a) { location.hash = a.hash; dlg.close(); } } });
   dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('a')) dlg.close(); });
