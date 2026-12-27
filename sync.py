@@ -128,7 +128,7 @@ def escribe(ix, eq, det, campos, rapido=False):
     nuevos = {f"c/{c}.json": '{"f":' + fila(list(campos[c])) + ',"g":{\n' + ",\n".join(f'"{g}":{fila(d)}' for g, d in gs.items()) + "\n}}\n" for c, gs in det.items()}
     nuevos |= {f"s/{s}.json": "{\n" + ",\n".join(f'"{d}":{fila(gs)}' for d, gs in sorted(ds.items())) + "\n}\n" for s, ds in semanas.items()}
     nuevos["equipos.json"] = "{\n" + ",\n".join(f'"{i}":{fila([*eq[i][:2], en[i]])}' for i in sorted(en, key=num)) + "\n}\n"
-    cab = {"temporada": ix["temporada"], "sid": ix["sid"], "actualizado": AHORA.isoformat(), "laminas": LAM["sheets"], "hd": LAM["hd"], "colores": LAM["crests"], "dias": dict(sorted(n.items())), "categorias": [k for k in CATS if any(c["k"] == k[0] for c in ix["ligas"])]}
+    cab = {"temporada": ix["temporada"], "sid": ix["sid"], "actualizado": AHORA.isoformat(), "laminas": LAM["sheets"], "hd": LAM["hd"], "dias": dict(sorted(n.items())), "categorias": [k for k in CATS if any(c["k"] == k[0] for c in ix["ligas"])]}
     nuevos["indice.json"] = fila(cab)[:-1] + ',"ligas":[\n' + ",\n".join(map(fila, ix["ligas"])) + "\n]}\n"
     if rapido and all((OUT / f).exists() and (OUT / f).read_text(encoding="utf-8") == t for f, t in nuevos.items() if f != "indice.json"): return print("La RFFM no ha publicado resultados nuevos")
     for f, t in nuevos.items(): (OUT / f).write_text(t, encoding="utf-8")

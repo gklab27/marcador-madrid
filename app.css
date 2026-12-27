@@ -24,7 +24,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .lg{flex:none;display:block;object-fit:contain}
 .es{flex:none;display:inline-block;width:var(--s);height:var(--s);background-repeat:no-repeat;object-fit:contain}
 .es.sin{fill:var(--s3);stroke:var(--ln2);stroke-width:1.200}
-.n{display:flex}.n>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.n>i{flex:none;margin-left:.3em;color:var(--mut);font-weight:450}
+.n{display:flex}.n>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.n>i{flex:none;color:var(--mut);font-weight:450}
 
 /* Cabecera: la marca, las secciones y, siempre a la vista, de cuándo son los datos */
 .top{position:sticky;top:0;z-index:10;background:var(--cab);color:var(--cabt);padding-top:var(--st)}
@@ -76,6 +76,7 @@ summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:n
 .dias [aria-current]{background:#fff}.dias [aria-current] *{color:#111a22!important}.dias [aria-current] small{color:#46515b!important}
 .tit{display:flex;align-items:center;gap:12px;padding:14px var(--g) 0}.tit>div{flex:1}.tit h1{font-size:19px}.tit p{color:var(--mut);font-size:14px;margin-top:1px}
 .ir{position:relative;flex:none;display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;height:44px;border:1px solid var(--ln2);border-radius:var(--ctl);background:var(--s1);font-size:14px;font-weight:600;cursor:pointer;overflow:hidden}.ir input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.ir span{display:none}.ir:focus-within{outline:2px solid var(--ac);outline-offset:2px}
+.hoyno{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 16px;margin:0 var(--g);padding:10px 14px;border:1px solid var(--ln);border-radius:var(--rad);background:var(--s1);font-size:14px}.hoyno b{display:inline-flex;align-items:center;gap:3px;font-weight:600;color:var(--ac)}.hoyno svg.i{width:15px;height:15px}
 .filtros{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:0 var(--g) 4px}.filtros>.sel{display:none}.filtros.ab>.sel{display:block;grid-column:1/-1}.filtros .btn{font-size:14px;padding:0 12px}.filtros .btn[aria-expanded=true]{background:var(--s3)}
 
 /* Partido en una fila. En el móvil, un equipo encima del otro; en pantalla grande, el marcador en medio */
@@ -89,13 +90,14 @@ summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:n
 .r{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:4px;color:#fff;font-size:13px;font-weight:650}.r.w{background:var(--ok)}.r.d{background:var(--ko)}.r.e{background:var(--em)}.m .r{grid-area:r}
 .vivo .h>span{color:var(--ac);font-weight:650}.m.vivo .g{color:var(--ac)}.vivo .h>span::before,.mar .vv::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:currentColor;vertical-align:.06em}
 @media (prefers-reduced-motion:no-preference){.vivo .h>span::before,.mar .vv::before{animation:late 1.600s infinite}@keyframes late{50%{opacity:.25}}}
-.bl>h2 .mk{width:16px;height:16px;color:var(--ac);fill:var(--ac)}.bl>h2 span>small{display:block}.bl>h2 .li small{display:inline;margin-left:4px}
+.bl>h2 .mk{width:16px;height:16px;color:var(--ac);fill:var(--ac)}.bl>h2 span>small{display:block}.bl>h2 .li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
 .sub{display:flex;align-items:center;gap:8px;min-height:36px;padding:4px var(--m);border-block:1px solid var(--ln);background:var(--s2);font-size:14px;font-weight:550;color:var(--mut)}
 
 /* Cabecera de liga y de equipo, con sus apartados */
 .cab .id{display:flex;align-items:center;gap:14px;padding:16px var(--m)}.cab .id>div{flex:1}.cab .id p{font-size:14px;color:var(--mut);line-height:1.35}.cab .id p>a{color:var(--ac);font-weight:600}
 .cab .fav{border:1px solid var(--ln2);color:var(--ink)}.cab .fav[aria-pressed=true]{color:var(--ac);border-color:currentColor}.bl>h2 .fav{margin-right:-11px}
 .bar .sel{padding:0 var(--m) 14px;display:grid;gap:5px}.bar .sel>span{font-size:13px;color:var(--mut)}.bar .sel::after{right:calc(var(--m) + 15px);bottom:33px}
+.kpi+.bar .sel{border-top:1px solid var(--ln);padding-top:10px}
 .pes{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 6px;border-top:1px solid var(--ln)}.pes::-webkit-scrollbar{display:none}
 .pes a{flex:none;display:grid;place-items:center;height:46px;padding:2px 10px 0;border-bottom:3px solid transparent;color:var(--mut);font-weight:550}.pes [aria-current]{color:var(--ink);font-weight:650;border-color:var(--ac)}.pes :focus-visible{outline-offset:-3px}
 .kpi{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ln)}.kpi>div{padding:10px 4px 11px var(--m)}.kpi>div+div:not(.ra){border-left:1px solid var(--ln);padding-left:12px}.kpi dt{font-size:13px;color:var(--mut)}.kpi dd{font-size:20px;font-weight:650;line-height:1.25;font-variant-numeric:proportional-nums;white-space:nowrap}
@@ -104,10 +106,10 @@ summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:n
 /* Clasificación y goleadores */
 .lad{padding:0 var(--g)}
 .tb{overflow-x:auto}table{width:100%;border-collapse:collapse}
-th,td{height:45px;padding:0 3px;text-align:center}thead th{height:36px;font-size:13px;font-weight:550;color:var(--mut);background:var(--s2)}tbody tr{border-top:1px solid var(--ln)}
-.ps0{position:relative;width:40px;padding-left:8px}.ps0 i{position:absolute;left:0;top:-1px;bottom:0;width:4px;background:var(--z)}
-.iz,tbody th{text-align:left}tbody th a{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 0;font-weight:600;line-height:1.2}tbody th .n{display:inline}tbody th .n>span{white-space:normal}tbody th small{display:block;margin-top:1px}
-.pt{font-size:16px;font-weight:700}td.pt,th:last-child{padding-right:12px}.an{display:none}.yo{background:var(--acs)}
+th,td{height:45px;padding:0;text-align:center}thead th{width:23px}thead .iz{width:auto}thead .w{width:35px}thead th{height:36px;font-size:13px;font-weight:550;color:var(--mut);background:var(--s2)}tbody tr{border-top:1px solid var(--ln)}
+.ps0{position:relative;padding-left:6px}thead th:first-child{width:40px;padding-left:6px}.ps0 i{position:absolute;left:0;top:-1px;bottom:0;width:4px;background:var(--z)}
+.iz,tbody th{text-align:left}tbody th a{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 5px 4px 0;font-weight:600;line-height:1.2}tbody th .n{display:inline}tbody th .n>span{white-space:normal}tbody th small{display:block;margin-top:1px}
+.pt{padding-right:var(--m);text-align:right}thead .pt{width:43px}.gol thead .pt{width:62px}td.pt{font-size:16px;font-weight:700}.an{display:none}.yo{background:var(--acs)}
 .z1{--z:var(--z1)}.z2{--z:var(--z2)}.z3{--z:var(--z3)}.z4{--z:var(--z4)}
 .ley{display:flex;flex-wrap:wrap;gap:6px 18px;padding:0 var(--g);font-size:14px;color:var(--mut)}.ley li{display:flex;align-items:center;gap:7px}.ley i{width:10px;height:10px;border-radius:2px;background:var(--z)}
 .nota{padding:0 var(--g);font-size:14px;color:var(--mut)}
@@ -148,15 +150,15 @@ dialog form{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--st
 
 /* Con sitio, cada partido en una línea y el marcador en medio */
 .ps{container:filas/inline-size}
-@container filas (min-width:620px){
-  .m,.m.cr{grid-template:"h l a b v r"/96px minmax(0,1fr) 34px 35px minmax(0,1fr) 96px;column-gap:0;min-height:48px;padding-block:6px}
-  .eq.l{justify-content:flex-end}.eq.l .es{order:2}.eq.l,.eq.v{padding-inline:14px}
+@container filas (min-width:740px){
+  .m,.m.cr{grid-template:"h l a b v r"/62px minmax(0,1fr) 34px 35px minmax(0,1fr) 62px;column-gap:0;min-height:48px;padding-block:6px}
+  .eq.l{justify-content:flex-end}.eq.l .es{order:2}.eq.l,.eq.v{padding-inline:12px}
   .m .g{display:grid;place-items:center;height:32px;background:var(--s3)}.m .a{border-radius:5px 0 0 5px}.m .b{border-radius:0 5px 5px 0;margin-left:1px}.m .g:empty::before{content:"–";font-weight:450;color:var(--mut)}.m .r{justify-self:end}
 }
 /* Tableta */
 @media (min-width:700px){
-  .an{display:table-cell}td.an.fo{white-space:nowrap}.fo .r{margin:0}td.fo{display:table-cell;padding-right:16px;text-align:right}td.fo .r{margin-left:4px}th:last-child{padding-right:16px;text-align:right}.gol th:last-child{text-align:center}
-  th,td{padding:0 8px}.ps0{width:52px}
+  .an{display:table-cell}td.fo{white-space:nowrap}td.fo .r{margin-left:4px}td.fo,thead .fo{padding-right:var(--m);text-align:right}thead .fo{width:162px}
+  thead th{width:37px}thead .pt{width:46px}.pt{padding-right:6px}.gol .pt{padding-right:var(--m)}.gol thead .pt{width:84px}.ps0,thead th:first-child{padding-left:4px}thead th:first-child{width:54px}
   .eqs,.pls{grid-template-columns:1fr 1fr}.eqs li:nth-child(2){border-top:0}.eqs li:nth-child(even){border-left:1px solid var(--ln)}.pls li:nth-child(even){border-left:1px solid var(--ln)}
   .kpi{grid-template-columns:repeat(4,1fr) auto}.kpi .ra{grid-column:auto;display:block;border-top:0;border-left:1px solid var(--ln);padding-left:12px}.kpi .ra dd{margin-top:3px}
   .pt1{padding-block:18px 30px;gap:4px 24px}.mar i{min-width:64px;height:84px;font-size:56px}.mar>b{min-height:84px;gap:9px}.lado b{font-size:18px}
@@ -177,9 +179,10 @@ dialog form{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--st
   .tit{padding-top:6px}.tit h1{font-size:22px}.ir{padding:0 14px 0 12px}.ir span{display:inline}
   .filtros{display:flex;padding-bottom:2px}.filtros>.sel,.filtros.ab>.sel{display:block;width:210px}.filtros>.sel:last-child{width:170px}.filtros .btn{display:none}.filtros .seg{margin-right:auto}.seg button{flex:auto;padding:0 16px}
   .hd{padding-top:0}.modos{width:fit-content}.lad{width:fit-content}
+  thead th{width:43px}thead .pt{width:50px}thead .fo{width:172px}
   .cats{columns:2;column-gap:16px}.cats .bl{break-inside:avoid;margin-bottom:16px}.cats .bl>h2{min-height:64px;font-size:17px}
-  .cab .id{padding:22px var(--m);gap:18px}.bar{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--ln);padding-right:var(--m)}.bar .sel{order:2;padding:0;flex:0 1 320px;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}.bar .sel::after{right:15px;bottom:17px}.bar .sel select{height:38px}.pes{border:0;padding:0 8px;align-self:stretch}.pes a{height:52px;padding-inline:12px}
+  .cab .id{padding:22px var(--m);gap:18px}.bar{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--ln);padding-right:var(--m)}.bar .sel{order:2;padding:0!important;border:0!important;flex:0 1 320px;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}.bar .sel::after{right:15px;bottom:17px}.bar .sel select{height:38px}.pes{border:0;padding:0 8px;align-self:stretch}.pes a{height:52px;padding-inline:12px}
   .pt1{border:1px solid var(--mk);border-radius:var(--rad)}.dos,.una .col{grid-template-columns:1fr 1fr;gap:16px;align-items:start}.col{gap:16px}.una .sep{grid-column:1/-1}
   dialog{width:640px;height:auto;max-height:min(720px,84dvh);margin:9dvh auto auto;border-radius:10px;box-shadow:0 24px 60px rgb(5 10 15/.35)}
 }
-@media (max-width:359px){.marca{font-size:16px}.cal{grid-template-columns:24px minmax(0,1fr) 24px;padding-inline:2px}.pes a{padding-inline:8px}.kpi dd{font-size:18px}}
+@media (max-width:359px){.marca{font-size:16px}.seg button{padding:0 2px;font-size:13px}.filtros .btn{padding:0 9px}.cal{grid-template-columns:24px minmax(0,1fr) 24px;padding-inline:2px}.pes a{padding-inline:8px}.kpi dd{font-size:18px}}
