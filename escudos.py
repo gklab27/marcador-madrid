@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Escudos medianos, uno por archivo, para las cabeceras de partido y de equipo: unos 13 KB cada uno en lugar de los 300 de una lámina HD.
+"""Escudos de la app en dos tamaños: medianos, uno por archivo, para las tarjetas de partido y las fichas (img/escudos, unos 13 KB cada uno),
+y pequeños, de 36 en 36, para las filas y las tablas (img/laminas, unos 57 KB por lámina en lugar de 200).
 
   python3 madrid/escudos.py        necesita Pillow. Solo hace falta repetirlo si ../rffm.json cambia de escudos
 
-Salen de las láminas HD de ../escudos, que no se tocan. claves.json guarda el orden: si cambiara, sync.py lo nota y la app vuelve a usar las láminas.
+Salen de las láminas de ../escudos, que no se tocan. claves.json guarda el orden: si cambiara, sync.py lo nota y la app vuelve a usar las láminas.
 De aquí sale también el color de fondo que acompaña a cada escudo."""
 import json, math
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 R = Path(__file__).resolve().parent; LAM, OUT, LADO = json.loads((R.parent / "rffm.json").read_text(encoding="utf-8")), R / "img/escudos", 240
+MINI, CHICO = R / "img/laminas", 66          # Se ven a 18-26 px: 66 basta para pantallas de triple densidad
 
 # ───────── Color de fondo: el tono del color más característico del escudo, siempre con la misma luz para que el texto blanco se lea igual de bien
 def oklch(x):
@@ -47,7 +49,11 @@ def lamina(x):
         a, b = i % 3 * t, i % 9 // 3 * t
         if LAM["keys"][i]: hoja.crop((a, b, a + t, b + t)).resize((LADO, LADO), Image.LANCZOS).save(OUT / f"{i}.webp", quality=82, method=4)
 
+def chica(x):
+    from PIL import Image
+    n, f = x; Image.open(R.parent / "escudos" / f).convert("RGBA").resize((CHICO * 6, CHICO * 6), Image.LANCZOS).save(MINI / f"{n}.webp", quality=70, alpha_quality=50, method=4)
+
 if __name__ == "__main__":
-    OUT.mkdir(parents=True, exist_ok=True)
-    with ProcessPoolExecutor() as ex: list(ex.map(lamina, enumerate(LAM["hd"])))
+    for d in (OUT, MINI): d.mkdir(parents=True, exist_ok=True)
+    with ProcessPoolExecutor() as ex: list(ex.map(lamina, enumerate(LAM["hd"]))); list(ex.map(chica, enumerate(LAM["sheets"])))
     (OUT / "claves.json").write_text(json.dumps(LAM["keys"]) + "\n", encoding="utf-8"); fs = list(OUT.glob("*.webp")); print(len(fs), "escudos,", sum(f.stat().st_size for f in fs) // 1024, "KB")

@@ -5,7 +5,7 @@
 <title>Marcador Madrid</title>
 <meta name="description" content="Resultados, calendarios, clasificaciones y plantillas de todas las categorías y ligas del fútbol madrileño, con los datos de rffm.es.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d1115">
+<meta name="theme-color" content="#0a1d26">
 <meta name="robots" content="noindex">
 <!-- Tarjeta al compartir el enlace en WhatsApp, X, Instagram… Las direcciones tienen que ir enteras.
      El ?v= de este archivo hace que nadie se quede con una versión vieja guardada: súbelo al cambiar el diseño o el logo -->
@@ -14,7 +14,7 @@
 <meta property="og:title" content="Marcador Madrid">
 <meta property="og:description" content="Resultados, clasificaciones y equipos de todas las ligas del fútbol madrileño.">
 <meta property="og:url" content="https://gklab27.github.io/app-de-entrenamiento-para-porteros/madrid/">
-<meta property="og:image" content="https://gklab27.github.io/app-de-entrenamiento-para-porteros/madrid/img/social.png?v=6">
+<meta property="og:image" content="https://gklab27.github.io/app-de-entrenamiento-para-porteros/madrid/img/social.png?v=7">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Marcador Madrid. Todo el fútbol madrileño, partido a partido. El logo es un balón de fútbol sobre fondo rojo, con dos emes blancas en sus gajos">
@@ -23,12 +23,12 @@
 <!-- Dirección de la conexión directa con la RFFM (servidor.mjs). Vacío: la misma dirección de la app. En GitHub Pages hay que ponerla entera: https://…/api/rffm -->
 <meta name="servidor" content="">
 <meta name="apple-mobile-web-app-title" content="Marcador">
-<link rel="manifest" href="manifest.webmanifest?v=6">
-<link rel="icon" href="img/icono-192.png?v=6" sizes="192x192">
-<link rel="icon" href="img/favicon.svg?v=6" type="image/svg+xml">
-<link rel="apple-touch-icon" href="img/icono-180.png?v=6">
+<link rel="manifest" href="manifest.webmanifest?v=7">
+<link rel="icon" href="img/icono-192.png?v=7" sizes="192x192">
+<link rel="icon" href="img/favicon.svg?v=7" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icono-180.png?v=7">
 <link rel="preload" href="fuente/instrument.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=6">
+<link rel="stylesheet" href="app.css?v=7">
 </head>
 <body>
 <a class="salta" href="#main">Ir al contenido</a>
@@ -37,14 +37,17 @@
   <a class="marca" href="#partidos" aria-label="Marcador Madrid"><svg viewBox="0 0 100 100" aria-hidden="true"><path id="emes" fill="#fff" d="M48.11 0.04A50 50 0 0 0 38.31 1.39C28.62 16.17 22.92 33.56 18.62 47.7C16.04 37.01 13.8 26.31 13.71 15.61A50 50 0 0 0 13.49 84.16C9.86 70.37 9.35 56.58 9.77 42.79C12.25 51.98 15.48 61.17 19.44 70.36C21.05 65.18 22.81 59.99 24.74 54.8C25.72 68.61 26.8 82.43 30.99 96.24A50 50 0 0 0 40.23 99.04C39.65 94.56 39.24 90.07 39.01 85.59L47.82 79.82L47.69 63.93L35.19 54.8L40.83 37.43L47.71 37.37C47.7 24.93 47.83 12.48 48.11 0.04ZM51.89 0.04A50 50 0 0 1 61.69 1.39C71.38 16.17 77.08 33.56 81.38 47.7C83.96 37.01 86.2 26.31 86.29 15.61A50 50 0 0 1 86.51 84.16C90.14 70.37 90.65 56.58 90.23 42.79C87.75 51.98 84.52 61.17 80.56 70.36C78.95 65.18 77.19 59.99 75.26 54.8C74.28 68.61 73.2 82.43 69.01 96.24A50 50 0 0 1 59.77 99.04C60.35 94.56 60.76 90.07 60.99 85.59L52.18 79.82L52.31 63.93L64.81 54.8L59.17 37.43L52.29 37.37C52.3 24.93 52.17 12.48 51.89 0.04Z"/></svg></a>
   <nav id="nav" aria-label="Secciones"></nav>
   <a id="est" class="est" href="#datos" hidden></a>
-  <span id="acc"></span>
-  <button type="button" class="bus" data-a="buscar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/></svg><span>Buscar equipo o liga</span></button>
+  <button type="button" class="bus" data-a="buscar" aria-label="Buscar equipo o liga"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/></svg><span>Buscar</span></button>
 </div></header>
+<div id="cats"></div>
 <div class="cuerpo">
-  <aside id="lado" aria-label="Categorías y ligas"></aside>
-  <main id="main" tabindex="-1"><div class="carga"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="25" fill="#d3143d"/><g transform="translate(5 5) scale(.9)"><circle cx="50" cy="50" r="49.8" fill="#2b0512"/><use href="#emes"/></g></svg><p>Cargando las ligas…</p></div></main>
+  <aside id="lado" aria-label="Tus ligas, tus equipos y las categorías"></aside>
+  <main id="main" tabindex="-1"><p class="oc" role="status">Cargando las ligas…</p><div class="bl esq" aria-hidden="true">
+    <i class="t"></i><i></i><i></i><i></i><i></i>
+    <i class="t"></i><i></i><i></i><i></i>
+  </div></main>
 </div>
 <dialog id="dlg" aria-label="Buscar equipo o liga"></dialog>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
