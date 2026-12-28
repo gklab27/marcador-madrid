@@ -1,4 +1,4 @@
-// Marcador Madrid: partidos, ligas, clasificaciones y equipos de la RFFM.
+// Live Score Madrid: partidos, ligas, clasificaciones y equipos de la RFFM.
 // Los datos salen de datos/ (los escribe sync.py). Plantillas, goleadores y marcadores en juego se piden en directo a servidor.mjs.
 (() => {
   'use strict';
@@ -137,10 +137,10 @@
   let IRA = null, PUESTO = 0, ACTA = {};      // IRA: a qué altura se abre la página. Se coloca al pintarla, sin esperar a lo que se pide a rffm.es
   function pinta(h, t) {
     const pes = document.activeElement?.closest?.('.pes'); main.innerHTML = h; const p = $('.pes [aria-current]'); if (p) { centra(p); if (pes) p.focus({ preventScroll: true }); }
-    document.title = t ? `${t} · Marcador Madrid` : 'Marcador Madrid'; if (IRA != null) { scrollTo(0, IRA); IRA = null; PUESTO = scrollY; } marcadores();
+    document.title = t ? `${t} · Live Score Madrid` : 'Live Score Madrid'; if (IRA != null) { scrollTo(0, IRA); IRA = null; PUESTO = scrollY; } marcadores();
   }
   const fuente = (u, t = 'Comprobar en rffm.es') => `<p class="nota">Fuente: RFFM, ${cuando()}. ${fuera(t, u)}</p>`;
-  const pie = () => `<footer><p><b>Marcador Madrid</b> · Temporada ${IX.temporada}</p><p>Resultados, calendarios y clasificaciones de rffm.es, la web de la Real Federación de Fútbol de Madrid. App independiente, no oficial de la RFFM.</p><p><a href="#datos">Sobre los datos y tu privacidad</a></p></footer>`;
+  const pie = () => `<footer><p><b>Live Score Madrid</b> · Temporada ${IX.temporada}</p><p>Resultados, calendarios y clasificaciones de rffm.es, la web de la Real Federación de Fútbol de Madrid. App independiente, no oficial de la RFFM.</p><p><a href="#datos">Sobre los datos y tu privacidad</a></p></footer>`;
   const pestanas = (base, act, l, fin = '') => `<nav class="pes" aria-label="Apartados">${l.map(([k, n]) => `<a href="${base}/${k}${fin}"${k === act ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
   const aviso = (t, p, b = '') => `<section class="bl aviso"><h2>${t}</h2><p>${p}</p>${b ? `<div>${b}</div>` : ''}</section>`, espera = n => `<p class="oc" role="status">Leyendo rffm.es…</p><div class="bl esq" aria-hidden="true"><i class="t"></i>${'<i></i>'.repeat(n)}</div>`;
   const ver = (t, u) => `<a class="ver" href="${u}"><span>${t}</span>${ico('der')}</a>`, ti = (t, s = '', n = 3) => `<h${n} class="ti">${t}${s ? `<small>${s}</small>` : ''}</h${n}>`, bloque = (t, h, v = '') => `<section class="bl"><h2 class="th">${t}</h2>${h}${v}</section>`;
@@ -328,7 +328,7 @@
       ${txt('Cuándo se actualizan', `La última lectura es de ${cuando().replace(', ', ' a las ')}. Todo se revisa cada madrugada. Los fines de semana se buscan resultados nuevos durante todo el día y, entre semana, por la tarde y la noche.`)}
       ${txt('Nombres de jugadores', 'Las plantillas, las actas y los goleadores no se guardan en la app. Se leen de rffm.es en el momento en que los abres, y solo se enseña lo que publica la RFFM sobre el partido: nombre, dorsal, goles, tarjetas y cambios. Sin fotos, teléfonos ni direcciones. Cuando esa conexión no está disponible, tienes el enlace a la página oficial.')}
       ${txt('Tu privacidad', 'No hay que registrarse, no hay publicidad y la app no usa cookies. Los equipos y las ligas que sigues se guardan solo en este dispositivo.')}
-      ${txt('App independiente', 'Marcador Madrid no es una app oficial ni tiene relación con la RFFM o la RFEF. Los escudos son de sus clubes y federaciones, y aquí solo sirven para identificarlos.')}</section>${pie()}`, 'Sobre los datos');
+      ${txt('App independiente', 'Live Score Madrid no es una app oficial ni tiene relación con la RFFM o la RFEF. Los escudos son de sus clubes y federaciones, y aquí solo sirven para identificarlos.')}</section>${pie()}`, 'Sobre los datos');
   }
   const nada = () => pinta('<h1 class="oc">Página no encontrada</h1>' + aviso('Esta página ya no existe', 'Puede que la RFFM haya cambiado o retirado esta competición.', '<a class="btn p" href="#partidos">Ver los partidos</a><a class="btn" href="#ligas">Ver las ligas</a>') + pie());
 

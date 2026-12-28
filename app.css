@@ -1,4 +1,4 @@
-/* Marcador Madrid. Lista densa de resultados: cabecera oscura de dos pisos, barra de categorías, botones de filtro, y cada liga en una tira gris con sus partidos debajo.
+/* Live Score Madrid. Lista densa de resultados: cabecera oscura de dos pisos, barra de categorías, botones de filtro, y cada liga en una tira gris con sus partidos debajo.
    Una sola familia de letra. Rótulos en mayúsculas y negrita; el rojo del logo, solo para lo que está activo o en juego. Claro u oscuro según el dispositivo */
 @font-face{font-family:Instrument;src:url(fuente/instrument.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap}
 :root{color-scheme:light dark;

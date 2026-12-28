@@ -76,5 +76,5 @@ if (process.argv[1] && import.meta.url === (await import('node:url')).pathToFile
     const f = path.join(RAIZ, decodeURIComponent(u.pathname).replace(/\/$/, '/index.html'));
     try { if (!f.startsWith(RAIZ + path.sep) || f.includes(path.sep + '.')) throw 0; const b = await readFile(f); r.writeHead(200, { 'content-type': (TIPO[f.split('.').pop()] || 'application/octet-stream') + '; charset=utf-8', 'cache-control': 'no-cache' }); r.end(b); }
     catch { r.writeHead(404).end('No encontrado'); }
-  }).listen(puerto, () => console.log(`Marcador Madrid en http://localhost:${puerto}`));
+  }).listen(puerto, () => console.log(`Live Score Madrid en http://localhost:${puerto}`));
 }
