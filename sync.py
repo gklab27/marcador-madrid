@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Descarga de rffm.es todas las competiciones de la temporada (fútbol 11, fútbol 7, sala y debutantes) y escribe madrid/datos/.
+"""Descarga de rffm.es todas las competiciones de la temporada (fútbol 11, fútbol 7, sala y debutantes) y escribe datos/.
 
-  python3 madrid/sync.py            todo: unos 1.600 accesos, 3 o 4 minutos
-  python3 madrid/sync.py --rapido   solo los grupos con partidos ya jugados que aún no tienen resultado
+  python3 sync.py            todo: unos 1.600 accesos, 3 o 4 minutos
+  python3 sync.py --rapido   solo los grupos con partidos ya jugados que aún no tienen resultado
 
   datos/indice.json      categorías, ligas y grupos          datos/c/<liga>.json     clasificación y jornadas de cada grupo
   datos/equipos.json     nombre, escudo y grupos             datos/s/<lunes>.json    partidos de la semana, por días
 
-Lo ejecuta solo .github/workflows/madrid-rffm.yml. Usa la API pública de la web y respeta su robots.txt: no descarga fichas de equipo,
+Lo ejecuta solo .github/workflows/datos.yml. Usa la API pública de la web y respeta su robots.txt: no descarga fichas de equipo,
 de jugadores ni actas. Las plantillas y las actas no se guardan aquí: las pide servidor.mjs a rffm.es cuando alguien abre un equipo o un partido.
 Si la descarga llega incompleta sale con error y deja los datos como estaban."""
 import datetime, hashlib, json, re, sys, time, urllib.parse, urllib.request
@@ -45,12 +45,10 @@ def categoria(c):
     b = next((v for k, v in (("PREBENJAMIN", "prebenjamin"), ("BENJAMIN", "benjamin"), ("ALEVIN", "alevin"), ("INFANTIL", "infantil"), ("CADETE", "cadete"), ("JUVENIL", "juvenil")) if k in t), "aficionado")
     return b + "-f" if "FEMENIN" in t and b != "prebenjamin" else b
 
-# ───────── Escudos: se usan las láminas de ../escudos (y sus copias de img/escudos); los que no estén ahí se piden a la RFFM por su nombre de archivo
-LAM = E.LAM
-POS = {k: i for i, k in enumerate(LAM["keys"]) if k}
+# ───────── Escudos: el número del que está en img/; los que no estén ahí se piden a la RFFM por su nombre de archivo
 def escudo(p):
     f = (p or "").split("?")[0].rsplit("/pimg/", 1)[-1] if "/pimg/" in (p or "") else ""; k = hashlib.sha1(f.split("/")[-1].encode()).hexdigest()[:8]
-    return -1 if not f or "escudo_rffm" in f.lower() or k in LAM.get("none", []) else POS.get(k, f)
+    return -1 if not f or "escudo_rffm" in f.lower() or k in E.SIN else E.POS.get(k, f)
 
 def grupo(job, eq):
     """Clasificación y jornadas de un grupo. Apunta en eq los equipos: {código: [nombre, escudo]}"""
@@ -128,14 +126,14 @@ def escribe(ix, eq, det, campos, rapido=False):
     nuevos = {f"c/{c}.json": '{"f":' + fila(list(campos[c])) + ',"g":{\n' + ",\n".join(f'"{g}":{fila(d)}' for g, d in gs.items()) + "\n}}\n" for c, gs in det.items()}
     nuevos |= {f"s/{s}.json": "{\n" + ",\n".join(f'"{d}":{fila(gs)}' for d, gs in sorted(ds.items())) + "\n}\n" for s, ds in semanas.items()}
     nuevos["equipos.json"] = "{\n" + ",\n".join(f'"{i}":{fila([*eq[i][:2], en[i]])}' for i in sorted(en, key=num)) + "\n}\n"
-    cab = {"temporada": ix["temporada"], "sid": ix["sid"], "actualizado": AHORA.isoformat(), "laminas": LAM["sheets"], "hd": LAM["hd"], "sueltos": E.hechos(), "tonos": "".join(map(E.tono, LAM["crests"])), "dias": dict(sorted(n.items())), "categorias": [k for k in CATS if any(c["k"] == k[0] for c in ix["ligas"])]}
+    cab = {"temporada": ix["temporada"], "sid": ix["sid"], "actualizado": AHORA.isoformat(), "tonos": E.TONOS, "dias": dict(sorted(n.items())), "categorias": [k for k in CATS if any(c["k"] == k[0] for c in ix["ligas"])]}
     nuevos["indice.json"] = fila(cab)[:-1] + ',"ligas":[\n' + ",\n".join(map(fila, ix["ligas"])) + "\n]}\n"
     if rapido and all((OUT / f).exists() and (OUT / f).read_text(encoding="utf-8") == t for f, t in nuevos.items() if f != "indice.json"): return print("La RFFM no ha publicado resultados nuevos")
     for f, t in nuevos.items(): (OUT / f).write_text(t, encoding="utf-8")
     for f in [*(OUT / "c").glob("*.json"), *(OUT / "s").glob("*.json")]:
         if f"{f.parent.name}/{f.name}" not in nuevos: f.unlink()
     res = sum(m[2] is not None for c in det.values() for d in c.values() for r in d["r"] for m in r[2])
-    print(f"{len(ix['ligas'])} ligas, {sum(len(c['g']) for c in ix['ligas'])} grupos, {len(en)} equipos, {sum(n.values())} partidos ({res} con resultado), {len(semanas)} semanas, {sum(isinstance(eq[i][1], str) for i in en)} equipos con escudo sin lámina, {len(fallos)} fallos")
+    print(f"{len(ix['ligas'])} ligas, {sum(len(c['g']) for c in ix['ligas'])} grupos, {len(en)} equipos, {sum(n.values())} partidos ({res} con resultado), {len(semanas)} semanas, {sum(isinstance(eq[i][1], str) for i in en)} equipos con el escudo en la RFFM, {len(fallos)} fallos")
 
 def main():
     rapido = "--rapido" in sys.argv; viejo = lee("indice.json") if (OUT / "indice.json").exists() else None

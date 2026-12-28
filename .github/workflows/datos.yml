@@ -1,0 +1,29 @@
+name: Datos de la RFFM
+# De madrugada descarga todo. En las horas de partido pide solo los grupos que esperan resultado.
+# Los horarios van en UTC. GitHub solo ejecuta el «schedule» desde la rama principal.
+on:
+  schedule:
+    - cron: "53 3 * * *"
+    - cron: "26,56 9-22 * * 0,6"
+    - cron: "56 17-22 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: datos-${{ github.ref }}
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 sync.py ${{ github.event_name == 'schedule' && github.event.schedule != '53 3 * * *' && '--rapido' || '' }}
+      - name: Guardar si hay cambios
+        run: |
+          git add datos
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Datos de la RFFM"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

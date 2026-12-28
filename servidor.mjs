@@ -1,7 +1,7 @@
 // Conexión directa con rffm.es para lo que no se guarda en datos/: plantillas, actas, goleadores y marcadores en juego.
 // La RFFM no deja que otra web lea sus páginas desde el navegador, así que la app se lo pide a este servidor y él a la RFFM.
 //
-//   node madrid/servidor.mjs          sirve la app completa en http://localhost:8080
+//   node servidor.mjs          sirve la app completa en http://localhost:8080
 //   api/rffm.mjs                      la misma conexión, publicada en Vercel
 //
 // Solo pide la ficha que alguien acaba de abrir, no la guarda en el proyecto y descarta lo que la app no enseña (domicilios, teléfonos, correos y fotos).
@@ -69,13 +69,12 @@ export async function GET(peticion) {
 
 if (process.argv[1] && import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href) {
   const { createServer } = await import('node:http'), { readFile } = await import('node:fs/promises'), path = await import('node:path');
-  const RAIZ = path.resolve(import.meta.dirname, '..'), TIPO = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png', webmanifest: 'application/manifest+json' }, puerto = process.env.PORT || 8080;
+  const RAIZ = import.meta.dirname, TIPO = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png', webmanifest: 'application/manifest+json' }, puerto = process.env.PORT || 8080;
   createServer(async (q, r) => {
     const u = new URL(q.url, 'http://x');
     if (u.pathname === '/api/rffm') { const x = await GET({ url: u.href }); r.writeHead(x.status, Object.fromEntries(x.headers)); return r.end(await x.text()); }
-    if (u.pathname === '/') { r.writeHead(302, { location: '/madrid/' }); return r.end(); }
     const f = path.join(RAIZ, decodeURIComponent(u.pathname).replace(/\/$/, '/index.html'));
     try { if (!f.startsWith(RAIZ + path.sep) || f.includes(path.sep + '.')) throw 0; const b = await readFile(f); r.writeHead(200, { 'content-type': (TIPO[f.split('.').pop()] || 'application/octet-stream') + '; charset=utf-8', 'cache-control': 'no-cache' }); r.end(b); }
     catch { r.writeHead(404).end('No encontrado'); }
-  }).listen(puerto, () => console.log(`Marcador Madrid en http://localhost:${puerto}/madrid/`));
+  }).listen(puerto, () => console.log(`Marcador Madrid en http://localhost:${puerto}`));
 }

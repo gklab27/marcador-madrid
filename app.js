@@ -86,9 +86,8 @@
   function escudo(i, s = 18) {
     const x = EQ[i]?.[1] ?? -1;
     if (typeof x === 'string') return `<img class="es" style="--s:${s}px" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://www.rffm.es/_next/image?${esc(new URLSearchParams({ url: 'https://appweb.rffm.es/pnfg/pimg/' + x, w: 256, q: 90 }))}">`;
-    if (s > 40 && x >= 0 && x < IX.sueltos) return `<img class="es" style="--s:${s}px" alt="" src="img/escudos/${x}.webp" width="${s}" height="${s}">`;
-    const k = Math.floor(x / 36), f = x < 0 ? '' : s <= 40 && x < IX.sueltos ? `img/laminas/${k}.webp` : '../escudos/' + (s > 40 ? IX.hd[Math.floor(x / 9)] : IX.laminas[k]);
-    if (f) return `<span class="es" style="--s:${s}px;${s > 40 ? lamina(f, x % 9, 3) : lamina(f, x % 36, 6)}"></span>`;
+    if (s > 40 && x >= 0) return `<img class="es" style="--s:${s}px" alt="" src="img/escudos/${x}.webp" width="${s}" height="${s}">`;
+    if (x >= 0) return `<span class="es" style="--s:${s}px;${lamina(`img/laminas/${Math.floor(x / 36)}.webp`, x % 36, 6)}"></span>`;
     return `<svg class="es sin" style="--s:${s}px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8.500 2.800v6.400c0 5.400-3.600 8.800-8.500 10.800-4.900-2-8.500-5.400-8.500-10.800V4.800z"/></svg>`;
   }
   const tono = i => { const x = EQ[i]?.[1]; return '#' + (x >= 0 && IX.tonos?.substr(x * 6, 6) || '272e35'); };      // Fondo oscuro con el color del escudo
