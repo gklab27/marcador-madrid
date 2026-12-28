@@ -2,12 +2,15 @@
 
 escudos.json tiene, por orden, la clave de cada escudo (sale de su nombre de archivo en la RFFM) y sus colores. El escudo número n está en dos tamaños:
 img/escudos/n.webp, para las tarjetas de partido y las fichas, e img/laminas/ (de 36 en 36), para las filas y las tablas.
-Los que no están en la lista, por ser de clubes nuevos o haber cambiado, la app los pide a rffm.es."""
+Los que no están en la lista, por ser de clubes nuevos o haber cambiado, la app los pide a rffm.es.
+«clubes» da el número del escudo por el nombre del club, para los que no lo tienen puesto en la RFFM.
+
+  python3 escudos.py carpeta        necesita Pillow. Cambia los escudos que haya en la carpeta (n.png, cuadrados y con transparencia) y rehace sus láminas"""
 import json, math
 from pathlib import Path
 
 LISTA = json.loads(Path(__file__).with_name("escudos.json").read_text(encoding="utf-8"))
-POS, SIN = {k: i for i, (k, _) in enumerate(LISTA["escudos"]) if k}, set(LISTA["sin"])
+POS, SIN, CLUBES = {k: i for i, (k, _) in enumerate(LISTA["escudos"]) if k}, set(LISTA["sin"]), LISTA["clubes"]
 
 # ───────── Color de fondo: el tono del color más característico del escudo, siempre con la misma luz para que el texto blanco se lea igual de bien
 def oklch(x):
@@ -33,3 +36,21 @@ def tono(colores):
     return hexa(.315, min(.62 * c[1], .098), .3 + (c[2] - .2) * .35 if .2 < c[2] < .95 else c[2])          # Rojos y naranjas, hacia el carmesí
 
 TONOS = "".join(tono(c) for _, c in LISTA["escudos"])
+
+# ───────── Poner escudos nuevos
+def poner(carpeta):
+    from PIL import Image
+    img, por, lado = Path(__file__).with_name("img"), 36, 66          # En filas y tablas se ven a 18-26 px: 66 basta para pantallas de triple densidad
+    ns = sorted(int(f.stem) for f in Path(carpeta).glob("*.png"))
+    for n in ns: Image.open(Path(carpeta) / f"{n}.png").convert("RGBA").resize((512, 512), Image.LANCZOS).save(img / f"escudos/{n}.webp", quality=88, method=4)
+    for k in sorted({n // por for n in ns}):
+        hoja = Image.new("RGBA", (lado * 6, lado * 6))
+        for n in range(k * por, k * por + por):
+            f = Path(carpeta) / f"{n}.png" if n in ns else img / f"escudos/{n}.webp"
+            if f.exists(): hoja.paste(Image.open(f).convert("RGBA").resize((lado, lado), Image.LANCZOS), (n % 6 * lado, n % por // 6 * lado))
+        hoja.save(img / f"laminas/{k}.webp", quality=80, alpha_quality=80, method=4)
+    print(len(ns), "escudos")
+
+if __name__ == "__main__":
+    import sys
+    poner(sys.argv[1])

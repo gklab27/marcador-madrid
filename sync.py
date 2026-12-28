@@ -46,7 +46,9 @@ def categoria(c):
     return b + "-f" if "FEMENIN" in t and b != "prebenjamin" else b
 
 # ───────── Escudos: el número del que está en img/; los que no estén ahí se piden a la RFFM por su nombre de archivo
-def escudo(p):
+def escudo(p, nombre=""):
+    propio = next((n for club, n in E.CLUBES.items() if club in nombre), None)
+    if propio is not None: return propio
     f = (p or "").split("?")[0].rsplit("/pimg/", 1)[-1] if "/pimg/" in (p or "") else ""; k = hashlib.sha1(f.split("/")[-1].encode()).hexdigest()[:8]
     return -1 if not f or "escudo_rffm" in f.lower() or k in E.SIN else E.POS.get(k, f)
 
@@ -54,7 +56,7 @@ def grupo(job, eq):
     """Clasificación y jornadas de un grupo. Apunta en eq los equipos: {código: [nombre, escudo]}"""
     comp, g, temp, campos = job["comp"], job["g"], job["temp"], job["campos"]
     def ver(cod, nombre, esc):
-        n, e = N.equipo(nombre), escudo(esc); v = eq.get(cod)
+        n = N.equipo(nombre); e = escudo(esc, n); v = eq.get(cod)
         eq[cod] = [n if not v or len(n) > len(v[0]) else v[0], e if e != -1 or not v else v[1]]; return cod
     cal, cla = api("calendar", groupId=g["id"], competitionId=comp, seasonId=temp), api("standings", idGroup=g["id"], round=g["j"] or 1) if g["cla"] else {}
     if cal is None or cla is None: return None
