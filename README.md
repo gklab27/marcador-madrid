@@ -2,7 +2,7 @@
 
 Partidos, resultados, calendarios, clasificaciones, actas, goleadores y plantillas de todas las categorías y ligas de la Real Federación de Fútbol de Madrid (RFFM). Los datos salen de [rffm.es](https://www.rffm.es). La app no es de la RFFM.
 
-**Web:** https://gklab27.github.io/marcador-madrid/
+**Web:** https://livescoremad.netlify.app/ (copia en https://gklab27.github.io/marcador-madrid/)
 
 ## Publicarla
 
