@@ -19,8 +19,8 @@ Partidos, resultados, calendarios, clasificaciones, actas, goleadores y plantill
 
 ## Diseño
 
-- `app.css` sigue la organización de flashscore.com: cabecera oscura con las secciones, barra de categorías, filtros y selector de día, ligas en tiras que se pliegan, fichas con apartados y, en el ordenador, menú a la izquierda. No usa su logo, su nombre, su letra, sus iconos ni su código. Los colores, en claro y en oscuro, están al principio del archivo.
-- El logo está en `marca/` (SVG y PNG: con fondo rojo, sin fondo, en blanco —la de la cabecera— y con el nombre; `perfil.png` para redes). La tarjeta que sale al compartir el enlace es `img/social.png`: 1200x630, con el balón solo sobre el rojo de la app (`#d3143d`).
+- `app.css` sigue la organización de flashscore.com: cabecera oscura solo con las secciones, sin logo ni buscador (se busca desde Favoritos y, en el ordenador, desde el menú de la izquierda), barra de categorías, filtros y selector de día, ligas en tiras que se pliegan, fichas con apartados y, en el ordenador, menú a la izquierda. No usa su logo, su nombre, su letra, sus iconos ni su código. Los colores, en claro y en oscuro, están al principio del archivo.
+- El logo está en `marca/` (SVG y PNG: con fondo rojo, sin fondo, en blanco y con el nombre; `perfil.png` para redes). La tarjeta que sale al compartir el enlace es `img/social.png`: 1200x630, con el balón solo sobre el rojo de la app (`#d3143d`).
 - Al cambiar el diseño o el logo hay que subir el número de `?v=` en `index.html`.
 - La letra, Instrument Sans, va en `fuente/` (licencia OFL). La app no pide nada a otras webs, salvo a rffm.es los escudos que no tiene.
 
