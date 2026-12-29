@@ -23,8 +23,8 @@
   const cuando = () => { const a = hora(new Date(IX.actualizado)), n = Math.round((f2(ahora().d) - f2(a.d)) / 864e5); return `${n < 1 ? 'hoy' : n === 1 ? 'ayer' : corta(a.d)}, ${a.h}`; }, viejo = () => Date.now() - new Date(IX.actualizado) > 36 * 36e5;
 
   // ───────── Datos
-  // En GitHub Pages y en el ordenador, los datos están junto a la app. En las demás direcciones se leen de GitHub Pages, que es donde llegan primero.
-  const AQUI = 'datos/', SITIO = /^(localhost|127\.0\.0\.1)$|\.github\.io$/.test(location.hostname) ? AQUI : $('meta[name=datos]').content; let DATOS = SITIO;
+  // En GitHub Pages y en el ordenador, los datos y los escudos de los clubes están junto a la app. En las demás direcciones se leen de GitHub Pages, que es donde llegan primero.
+  const AQUI = 'datos/', SITIO = /^(localhost|127\.0\.0\.1)$|\.github\.io$/.test(location.hostname) ? AQUI : $('meta[name=datos]').content; let DATOS = SITIO; const club = f => DATOS.replace(/datos\/$/, 'img/') + f;
   const cache = new Map(), pide = f => { if (!cache.has(f)) { const p = fetch(`${DATOS}${f}?v=${encodeURIComponent(IX?.actualizado || Date.now())}`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }); p.catch(() => cache.delete(f)); cache.set(f, p); } return cache.get(f); };
   // Partido, venga de donde venga: { g grupo, l, v, gl, gv, d, h, w campo, id acta, j jornada, nj número de jornada }
   const deJornada = (g, r, m, campos) => ({ g, l: m[0], v: m[1], gl: m[2], gv: m[3], d: m[4], h: m[5], w: m[6] >= 0 ? campos[m[6]] : '', id: m[7], j: r[0], nj: r[4] });
@@ -88,8 +88,8 @@
   function escudo(i, s = 18) {
     const x = EQ[i]?.[1] ?? -1;
     if (typeof x === 'string') return `<img class="es" style="--s:${s}px" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://www.rffm.es/_next/image?${esc(new URLSearchParams({ url: 'https://appweb.rffm.es/pnfg/pimg/' + x, w: 256, q: 90 }))}">`;
-    if (s > 40 && x >= 0) return `<img class="es" style="--s:${s}px" alt="" src="img/escudos/${x}.webp" width="${s}" height="${s}">`;
-    if (x >= 0) return `<span class="es" style="--s:${s}px;${lamina(`img/laminas/${Math.floor(x / 36)}.webp`, x % 36, 6)}"></span>`;
+    if (s > 40 && x >= 0) return `<img class="es" style="--s:${s}px" alt="" src="${club(`escudos/${x}.webp`)}" width="${s}" height="${s}">`;
+    if (x >= 0) return `<span class="es" style="--s:${s}px;${lamina(club(`laminas/${Math.floor(x / 36)}.webp`), x % 36, 6)}"></span>`;
     return `<svg class="es sin" style="--s:${s}px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8.500 2.800v6.400c0 5.400-3.600 8.800-8.500 10.800-4.900-2-8.500-5.400-8.500-10.800V4.800z"/></svg>`;
   }
   const tono = i => { const x = EQ[i]?.[1]; return '#' + (x >= 0 && IX.tonos?.substr(x * 6, 6) || '272e35'); };      // Fondo oscuro con el color del escudo
