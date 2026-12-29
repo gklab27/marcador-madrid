@@ -42,8 +42,16 @@
     return [may(x.replace(/(?<![\p{L}.])(?:[A-ZÁÉÍÓÚ]\.)+(?:[A-Z](?![\p{L}]))?/gu, m => m.length > 2 ? m.replace(/\./g, '') : m).trim()), l];
   }
   const LIMPIO = new Map(), CORTO = new Map(), li = i => LIMPIO.get(i) || LIMPIO.set(i, limpio(nombre(i))).get(i);
-  function corto(i, g = '') {        // La letra solo se queda en el grupo donde juega otro equipo del mismo club: sin ella saldrían dos iguales. Sin grupo, cuentan sus ligas
-    const k = i + '/' + g; if (!CORTO.has(k)) { const [n, l] = li(i), iguales = (g ? [g] : EQ[i]?.[2].filter(x => !GR[x].liga.copa) || []).flatMap(x => (DE[x] || []).filter(o => o !== i && li(o)[0] === n)); CORTO.set(k, !iguales.length ? [n, ''] : iguales.some(o => li(o)[1] === l) ? [nombre(i).replace(/ [A-W]$/, ''), l] : [n, l]); }
+  // Un club puede tener varios equipos en la misma categoría, cada uno en su liga: Infantil A en Superliga e Infantil B en División de Honor
+  let FAM; const familia = i => { const c = GR[principal(i)].liga; return `${li(i)[0]}/${c.k}/${c.m}`; };
+  function hermanos(i) { if (!FAM) { FAM = new Map(); for (const o in EQ) { const k = familia(o); FAM.get(k)?.push(o) || FAM.set(k, [o]); } } return FAM.get(familia(i)).filter(o => o !== i); }
+  // Dentro de una liga la letra sobra, salvo que en el grupo jueguen dos equipos del club. En la Copa, el buscador, los favoritos y la ficha
+  // no basta el nombre: se pone la letra si el club tiene más equipos en esa categoría
+  function corto(i, g = '') {
+    const k = i + '/' + g; if (!CORTO.has(k)) {
+      const [n, l] = li(i), junto = x => (DE[x] || []).filter(o => o !== i && li(o)[0] === n), iguales = !EQ[i] ? [] : g ? junto(g) : EQ[i][2].flatMap(junto), otros = EQ[i] && (!g || GR[g].liga.copa) ? hermanos(i) : [];
+      CORTO.set(k, iguales.some(o => li(o)[1] === l) ? [nombre(i).replace(/ [A-W]$/, ''), l] : [n, iguales.length || otros.length ? l : '']);
+    }
     return CORTO.get(k);
   }
   const corta1 = (i, g) => corto(i, g).join(' ').trim(), nom = (i, g) => { const [n, l] = corto(i, g); return `<span class="n"><span>${esc(n)}</span>${l ? `<i>&nbsp;${l}</i>` : ''}</span>`; };
@@ -128,7 +136,7 @@
     if (!cats.innerHTML) cats.innerHTML = `<div class="cbi"><div class="cb" role="group" aria-label="Categorías">${[['', 'Todas las categorías'], ...IX.categorias].map(([id, t]) => `<button type="button" data-a="cat" data-id="${id}" aria-label="${t}">${id ? logo(id, 20) + (CORTA[id] || t.replace('Femenino', 'fem.')) : 'Todas'}</button>`).join('')}</div><label class="cbm"><span>Más</span>${ico('abajo')}<select data-a="cat" aria-label="Elegir categoría">${[['', 'Todas las categorías'], ...IX.categorias].map(([id, t]) => `<option value="${id}">${t}</option>`).join('')}</select></label></div>`;
     $('select', cats).value = k; $$('.cb button').forEach(b => { const s = b.dataset.id === k; if (s && b.getAttribute('aria-pressed') !== 'true') centra(b); b.setAttribute('aria-pressed', s); });
     if (!ANCHO.matches) return; const suyas = IX.ligas.filter(c => c.k === k), it = (u, img, t, s) => `<li><a href="${u}"${s ? ' aria-current="page"' : ''}>${img}<span>${esc(t)}</span></a></li>`, menu = (h, l, fin = '') => `<section><h2>${h}</h2>${l ? `<ul>${l}</ul>` : ''}${fin}</section>`;
-    $('#lado').innerHTML = (P.g.length ? menu(ico('estrella') + 'Mis ligas', P.g.map(g => it(`#liga/${GR[g].liga.id}/${g}`, logo(GR[g].liga.k, 18), titGrupo(g), RUTA[2] === g)).join('')) : '') + menu(ico('estrella') + 'Mis equipos', P.e.map(e => it(`#equipo/${e}/resumen/${principal(e)}`, escudo(e), corta1(e) + (P.e.some(o => o !== e && corta1(o) === corta1(e)) ? ' · ' + GR[principal(e)].liga.n : ''), RUTA[1] === e)).join(''), `<button type="button" class="ana" data-a="buscar">${ico('mas')}Añadir un equipo</button>`)
+    $('#lado').innerHTML = (P.g.length ? menu(ico('estrella') + 'Mis ligas', P.g.map(g => it(`#liga/${GR[g].liga.id}/${g}`, logo(GR[g].liga.k, 18), titGrupo(g), RUTA[2] === g)).join('')) : '') + menu(ico('estrella') + 'Mis equipos', P.e.map(e => it(`#equipo/${e}/resumen/${principal(e)}`, escudo(e), corta1(e) + (P.e.some(o => o !== e && li(o)[0] === li(e)[0]) ? ' · ' + GR[principal(e)].liga.n : ''), RUTA[1] === e)).join(''), `<button type="button" class="ana" data-a="buscar">${ico('mas')}Añadir un equipo</button>`)
       + (k && suyas.length > 1 ? menu(logo(k, 18) + nomCat(k), suyas.map(c => `<li><a href="#liga/${c.id}"${v === 'liga' && RUTA[1] === c.id ? ' aria-current="page"' : ''}><span>${esc(c.n)}</span>${c.m > 1 ? `<small>${MODO[c.m].replace(/F\S+ (?=\d)/, 'F').replace('Fútbol sala', 'Sala')}</small>` : ''}</a></li>`).join(''), `<button type="button" class="tod" data-a="cat" data-id="">Todas las categorías</button>`)
         : menu('Categorías', IX.categorias.map(([id, t]) => `<li><button type="button" data-a="cat" data-id="${id}"${id === k ? ' aria-current="true"' : ''}>${logo(id, 18)}<span>${t}</span></button></li>`).join('')));
   }
