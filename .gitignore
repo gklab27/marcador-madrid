@@ -6,3 +6,5 @@ pruebas/capturas/
 # Nunca subir claves
 .env
 .env.*
+
+.netlify/

@@ -1,0 +1,7 @@
+# La web de la app: https://livescoremad.netlify.app
+# Cada publicación gasta 15 de los 300 créditos mensuales del plan gratuito. Los resultados cambian muchas veces al día y la app
+# los lee de GitHub Pages, así que aquí solo se publica cuando cambia algo más (netlify/firma.sh).
+[build]
+  publish = "."
+  command = "sh netlify/firma.sh > version.txt"
+  ignore = "sh netlify/firma.sh igual"

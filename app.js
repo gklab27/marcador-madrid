@@ -23,7 +23,9 @@
   const cuando = () => { const a = hora(new Date(IX.actualizado)), n = Math.round((f2(ahora().d) - f2(a.d)) / 864e5); return `${n < 1 ? 'hoy' : n === 1 ? 'ayer' : corta(a.d)}, ${a.h}`; }, viejo = () => Date.now() - new Date(IX.actualizado) > 36 * 36e5;
 
   // ───────── Datos
-  const cache = new Map(), pide = f => { if (!cache.has(f)) { const p = fetch(`datos/${f}?v=${encodeURIComponent(IX?.actualizado || Date.now())}`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }); p.catch(() => cache.delete(f)); cache.set(f, p); } return cache.get(f); };
+  // En GitHub Pages y en el ordenador, los datos están junto a la app. En las demás direcciones se leen de GitHub Pages, que es donde llegan primero.
+  const AQUI = 'datos/', SITIO = /^(localhost|127\.0\.0\.1)$|\.github\.io$/.test(location.hostname) ? AQUI : $('meta[name=datos]').content; let DATOS = SITIO;
+  const cache = new Map(), pide = f => { if (!cache.has(f)) { const p = fetch(`${DATOS}${f}?v=${encodeURIComponent(IX?.actualizado || Date.now())}`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }); p.catch(() => cache.delete(f)); cache.set(f, p); } return cache.get(f); };
   // Partido, venga de donde venga: { g grupo, l, v, gl, gv, d, h, w campo, id acta, j jornada, nj número de jornada }
   const deJornada = (g, r, m, campos) => ({ g, l: m[0], v: m[1], gl: m[2], gv: m[3], d: m[4], h: m[5], w: m[6] >= 0 ? campos[m[6]] : '', id: m[7], j: r[0], nj: r[4] });
   const deSemana = (g, d, m) => ({ g, l: m[0], v: m[1], gl: m[2], gv: m[3], d, h: m[4], id: m[5], j: m[6], nj: m[7] ?? m[6] });
@@ -69,7 +71,7 @@
   setInterval(marcadores, 60000); document.addEventListener('visibilitychange', marcadores);
   let visto = Date.now(); document.addEventListener('visibilitychange', async () => {      // Al volver a la app tras un rato, mira si hay datos nuevos
     if (document.hidden || dlg.open || !IX || Date.now() - visto < 9e5) return; visto = Date.now();
-    try { if ((await (await fetch('datos/indice.json?v=' + visto)).json()).actualizado !== IX.actualizado) location.reload(); } catch { }
+    try { if ((await (await fetch(SITIO + 'indice.json?v=' + visto)).json()).actualizado !== IX.actualizado) location.reload(); } catch { }
   });
 
   // ───────── Escudos e iconos
@@ -377,7 +379,9 @@
     if (otra && n === turno && alto && Math.abs(scrollY - PUESTO) < 2) scrollTo(0, alto);      // Al volver, otra vez con la página completa, si no se ha movido ya
   }
   (async () => {
-    try { [IX, EQ] = await Promise.all([pide('indice.json'), pide('equipos.json')]); } catch { main.innerHTML = aviso('No se han podido cargar los datos', 'Comprueba la conexión y vuelve a abrir la app.'); return; }
+    // Si GitHub Pages no contesta, sirve la copia que se publicó con la app
+    const abre = () => Promise.all([pide('indice.json'), pide('equipos.json')]), tope = () => new Promise((_, no) => setTimeout(no, 8000));
+    try { [IX, EQ] = await (SITIO === AQUI ? abre() : Promise.race([abre(), tope()]).catch(() => { DATOS = AQUI; cache.clear(); return abre(); })); } catch { main.innerHTML = aviso('No se han podido cargar los datos', 'Comprueba la conexión y vuelve a abrir la app.'); return; }
     let i = 0; for (const c of IX.ligas) { LI[c.id] = c; for (const g of c.g) GR[g.id] = { ...g, liga: c, i: ++i }; } for (const e in EQ) for (const g of EQ[e][2]) (DE[g] ||= []).push(e); if (P.ver === 'vivo') P.ver = 'todos'; if (P.cat && !IX.categorias.some(x => x[0] === P.cat)) P.cat = '';
     P.g = P.g.filter(g => GR[g]); P.e = P.e.filter(e => EQ[e]); if (history.state?.n == null) history.replaceState({ n: 0 }, ''); addEventListener('hashchange', anda); ruta();
   })();

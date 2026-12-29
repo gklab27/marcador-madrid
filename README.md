@@ -6,8 +6,8 @@ Partidos, resultados, calendarios, clasificaciones, actas, goleadores y plantill
 
 ## Publicarla
 
-- **Netlify (la web de la app):** está conectado a este repositorio y publica solo cada cambio en `main`. `netlify/functions/rffm.mjs` hace allí la conexión directa con la RFFM: las plantillas, las actas, los goleadores y los marcadores en juego se piden a rffm.es en el momento. No hay que configurar nada.
-- **GitHub Pages:** en *Settings → Pages*, elegir *Deploy from a branch*, la rama `main` y la carpeta `/ (root)`. Desde entonces, cada cambio en `main` se publica solo.
+- **Netlify (la web de la app):** está conectado a este repositorio y publica solo los cambios en `main`, salvo los que solo traen resultados (`netlify.toml` y `netlify/firma.sh`): cada publicación gasta 15 de los 300 créditos al mes del plan gratuito. Los resultados los lee de GitHub Pages (`<meta name="datos">` en `index.html`) y, si no contesta, de la copia que se publicó con la app. `netlify/functions/rffm.mjs` hace allí la conexión directa con la RFFM: las plantillas, las actas, los goleadores y los marcadores en juego se piden a rffm.es en el momento. No hay que configurar nada.
+- **GitHub Pages (no apagar: de ahí salen los resultados):** en *Settings → Pages*, elegir *Deploy from a branch*, la rama `main` y la carpeta `/ (root)`. Desde entonces, cada cambio en `main` se publica solo.
   No puede hacer la conexión directa: ahí la app enlaza a la página oficial. Para tenerla, poner `https://livescoremad.netlify.app/api/rffm` en `<meta name="servidor">` de `index.html`.
 - **Vercel:** también sirve, importando este repositorio sin tocar ninguna opción (`api/rffm.mjs`).
 - **En el ordenador:** `node servidor.mjs` y abrir http://localhost:8080
@@ -24,7 +24,7 @@ Partidos, resultados, calendarios, clasificaciones, actas, goleadores y plantill
 - `app.css` sigue la organización de flashscore.com: cabecera oscura solo con las secciones, sin logo ni buscador (se busca desde Favoritos y, en el ordenador, desde el menú de la izquierda), barra de categorías, filtros y selector de día, ligas en tiras que se pliegan, fichas con apartados y, en el ordenador, menú a la izquierda. No usa su logo, su nombre, su letra, sus iconos ni su código. Los colores, en claro y en oscuro, están al principio del archivo.
 - El logo está en `marca/` (SVG y PNG: con fondo rojo, sin fondo, en blanco y con el nombre; `perfil.png` para redes). La tarjeta que sale al compartir el enlace es `img/social.png`: 1200x630, con el balón solo sobre el rojo de la app (`#d3143d`).
 - Al cambiar el diseño o el logo hay que subir el número de `?v=` en `index.html`.
-- La letra, Instrument Sans, va en `fuente/` (licencia OFL). La app no pide nada a otras webs, salvo a rffm.es los escudos que no tiene.
+- La letra, Instrument Sans, va en `fuente/` (licencia OFL). La app no pide nada a otras webs, salvo los resultados a su copia de GitHub Pages y a rffm.es los escudos que no tiene.
 
 ## Pruebas
 

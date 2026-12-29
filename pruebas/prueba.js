@@ -126,7 +126,25 @@ const srv = http.createServer((q, r) => {
     const sale = () => p.evaluate(() => [...document.querySelectorAll('.cal[open] .dias, #dlg[open]')].some(e => { const b = e.getBoundingClientRect(); return b.left < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1 || b.height < 180; })); await va(p, '#partidos/' + ULT[1], '.cal'); await p.click('.cal summary'); for (let i = 0; i < 20 && (i < 3 || await sale()); i++) await p.waitForTimeout(150); if (await sale()) mal.push('calendario'); if (shots) await p.screenshot({ path: `${shots}/${w}-${colorScheme}-calendario.png` }); await p.keyboard.press('Escape'); if (w < 960) await va(p, '#favoritos', '.masq'); await p.click(w < 960 ? '.masq [data-a=buscar]' : '#lado [data-a=buscar]'); await p.keyboard.type('primera'); await p.waitForSelector('#res li'); if (await sale()) mal.push('buscador'); if (shots) await p.screenshot({ path: `${shots}/${w}-${colorScheme}-buscador.png` });
     ok(`${w}px ${colorScheme}: nada se sale`, !mal.length, mal.join()); ok(`${w}px ${colorScheme}: sin errores`, !p.errs.length, p.errs.join()); await p.context().close();
   };
-  const TODAS = { datos, marca, actas, escudos, liga, dias, directo, equipo, confianza, paseo, ancho320: () => ancho(320, 640, 'light'), ancho390: () => ancho(390, 844, 'dark'), ancho768: () => ancho(768, 1024, 'light'), ancho1280: () => ancho(1280, 900, 'light') }, solo = process.env.SOLO?.split(',');
+  // La app en Netlify, con las dos webs simuladas: lee los resultados de GitHub Pages y, si no contesta, usa su propia copia
+  const origen = async () => {
+    const N = 'https://livescoremad.netlify.app/', H = 'https://gklab27.github.io/marcador-madrid/datos/', mira = async (caido, hash = '') => {
+      const c = await br.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-ES', timezoneId: 'Europe/Madrid' }), p = await c.newPage(), pide = { netlify: [], github: [] }, errs = []; p.on('pageerror', e => errs.push(e.message)); c.setDefaultTimeout(9000);
+      const da = (r, f, o = {}) => r.fulfill({ path: path.join(ROOT, f), contentType: TY[f.split('.').pop()] || 'text/plain', ...o }), nombre = r => decodeURIComponent(new URL(r.request().url()).pathname);
+      await c.route(/rffm\.es|\/api\//, r => r.abort()); await c.route(N + '**', r => { const f = nombre(r).slice(1) || 'index.html'; if (f.startsWith('api/')) return r.abort(); if (f.startsWith('datos/')) pide.netlify.push(f); return da(r, f); });
+      await c.route(H + '**', r => { const f = 'datos/' + nombre(r).split('/datos/')[1]; pide.github.push(f); return caido ? r.abort() : da(r, f, { headers: { 'access-control-allow-origin': '*' } }); });
+      await p.goto(N + hash); await p.waitForSelector('footer'); return { p, c, pide, errs };
+    };
+    const [a, b] = await Promise.all([mira(false, `#liga/${TER.id}/${G}/clasificacion`), mira(true)]);
+    ok('Netlify: los resultados se leen de GitHub', a.pide.github.length >= 3 && !a.pide.netlify.length && await a.p.locator('main .es').count() > 9 && !a.errs.length, JSON.stringify([a.pide, a.errs]));
+    ok('Netlify: si GitHub no contesta, usa su copia', b.pide.netlify.includes('datos/indice.json') && b.pide.netlify.some(f => f.startsWith('datos/s/')) && await b.p.locator('main .m').count() > 5 && !b.errs.length, JSON.stringify([b.pide, b.errs])); await Promise.all([a.c.close(), b.c.close()]);
+    // netlify/firma.sh en un repositorio de juguete: solo deja publicar cuando cambia algo más que los resultados
+    const { execSync, spawnSync } = require('child_process'), os = require('os'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'firma-')), git = x => execSync(`git -c user.name=p -c user.email=p@p -c commit.gpgsign=false ${x}`, { cwd: T, stdio: 'pipe' }), pon = (f, t) => { fs.mkdirSync(path.dirname(path.join(T, f)), { recursive: true }); fs.writeFileSync(path.join(T, f), t); git('add -A'); git('commit -qm x'); };
+    const env = { ...process.env, WEB: `file://${T}/.git/web` }, sh = x => spawnSync('sh', [ROOT + '/netlify/firma.sh', ...x], { cwd: T, env, encoding: 'utf8' }), publica = () => sh(['igual']).status !== 0; git('init -q'); fs.mkdirSync(T + '/.git/web'); pon('app.js', '1'); pon('datos/s/1.json', '1');
+    const v = [publica()]; fs.writeFileSync(T + '/.git/web/version.txt', sh([]).stdout); v.push(publica()); pon('datos/s/1.json', '2'); pon('README.md', '2'); v.push(publica()); pon('app.js', '2'); v.push(publica()); pon('datos/s/1.json', '3'); v.push(publica()); fs.rmSync(T, { recursive: true });
+    ok('Netlify: no publica cuando solo cambian los resultados', v.join() === 'true,false,false,true,true', v.join());
+  };
+  const TODAS = { datos, origen, marca, actas, escudos, liga, dias, directo, equipo, confianza, paseo, ancho320: () => ancho(320, 640, 'light'), ancho390: () => ancho(390, 844, 'dark'), ancho768: () => ancho(768, 1024, 'light'), ancho1280: () => ancho(1280, 900, 'light') }, solo = process.env.SOLO?.split(',');
   await Promise.all(Object.entries(TODAS).filter(([n]) => !solo || solo.includes(n)).map(([n, f]) => f().catch(e => ok(n + ' se ha parado', false, e.message.slice(0, 500)))));
   ok('publicación: no falta ningún archivo ni se sale de su carpeta', !perdidos.size, [...perdidos].join()); await br.close(); srv.close(); console.log(fallos ? `fallos: ${fallos}` : 'fallos: ninguno'); process.exit(fallos ? 1 : 0);
 })();
